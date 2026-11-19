@@ -1,24 +1,34 @@
+import { api } from '#/lib/axios'
 import { logout, verifySession } from '#/lib/sharedFunctions'
 import { createFileRoute, useNavigate, redirect } from '@tanstack/react-router'
 import { useState } from 'react'
 
 export const Route = createFileRoute('/home/')({
   component: RouteComponent,
-  loader: verifySession,
-  onError() {
-    throw redirect({ from: "/home/", to: "/auth/candidates/login" })
+  loader: async function () {
+    try {
+      let session = await verifySession()
+      if (!session.data.isSessionValid) {
+        throw redirect({ from: "/home/", to: "/auth/candidates/login" })
+      }
+    } catch (error) {
+      throw redirect({ from: "/home/", to: "/auth/candidates/login" })
+    }
+    let { data } = await api.get<{ isEmployerSet: boolean }>("/user/account/get_employer_status")
+    let employerStatusToString = data.isEmployerSet ? "1" : "0"
+    sessionStorage.setItem("isEmployerSet", employerStatusToString)
   }
 })
 
-// for employers
 function RouteComponent() {
+  // for employers
   function ManageCardEmployers(key: string) {
     return (<div key={key} className='bg-white px-8 py-5  md:w-full w-fit h-fit border-b-3 border-b-(--secondary-accent) rounded-lg flex flex-col gap-3'>
       <p className='font-medium md:text-lg'>Manage</p>
       <div className='flex flex-col justify-start w-fit text-xs md:text-sm'>
         <button className='w-fit hover:cursor-pointer hover:text-black/60' onClick={() => setAccountType(AccountType.CANDIDATE)} >Switch to candidate account</button>
         <button className='w-fit hover:cursor-pointer hover:text-black/60'>Account</button>
-        <button className='w-fit hover:cursor-pointer hover:text-black/60'>Log out</button>
+        <button onClick={() => logout(navigate({ to: "/auth/candidates/login" }))} className='w-fit hover:cursor-pointer hover:text-black/60'>Log out</button>
       </div>
     </div>)
   }
@@ -36,7 +46,7 @@ function RouteComponent() {
     return (<div key={key} className='bg-white px-8 py-5  md:w-full w-fit h-fit border-b-3 border-b-(--secondary-accent) rounded-lg flex flex-col gap-3'>
       <p className='font-medium md:text-lg'>Manage</p>
       <div className='flex flex-col text-xs md:text-sm'>
-        <button className='w-fit hover:cursor-pointer hover:text-black/60 transition-colors' onClick={() => setAccountType(AccountType.EMPLOYER)}>Switch to Employer account</button>
+        <button className='w-fit hover:cursor-pointer hover:text-black/60 transition-colors' onClick={() => switchAccountType(AccountType.EMPLOYER)}>Switch to Employer account</button>
         <button className='w-fit hover:cursor-pointer hover:text-black/60 transition-colors'>Track your applications</button>
         <button className='w-fit hover:cursor-pointer hover:text-black/60 transition-colors'>Account</button>
         <button onClick={() => logout(navigate({ to: "/auth/candidates/login" }))} className='w-fit hover:cursor-pointer hover:text-black/60 transition-colors'>Log out</button>
@@ -64,7 +74,27 @@ function RouteComponent() {
     EMPLOYER,
     CANDIDATE
   }
-  const [accountType, setAccountType] = useState(AccountType.CANDIDATE)
+  const [accountType, setAccountType] = useState(() => {
+    // we can check the boolean value directly because it will always be either a "0" or a "1"
+    if (sessionStorage.getItem("isEmployerSet") && Boolean(Number(sessionStorage.getItem("isEmployerSet")))) {
+      return AccountType.EMPLOYER
+    }
+    return AccountType.CANDIDATE // the default value for every user that does not have the employer account setup
+  })
+  // function to check if the user has a setup employer account before switching
+  const switchAccountType = async function (accountType: AccountType) {
+    let accountEmployerStatus = await api.get<{ isEmployerSet: boolean }>("/user/account/get_employer_status")
+    if (accountEmployerStatus.status >= 400) {
+      return
+    }
+    if (accountType == AccountType.EMPLOYER && !accountEmployerStatus.data.isEmployerSet) {
+      console.log("it has went here")
+      navigate({ to: "/company/setup-company" })
+      return
+    }
+    setAccountType(accountType)
+
+  }
   const navigate = useNavigate({ from: "/home/" })
   return (
     <div className=' flex flex-col justify-between items-center md:items-start min-h-screen bg-(--default-bg) font-[ibm-sans]'>

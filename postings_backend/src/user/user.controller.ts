@@ -46,11 +46,23 @@ export class UserController {
     }
 
   }
+  @Get("account/get_employer_status")
+  async getEmployerAccountStatus(@Headers("Authorization") token: string) {
+    try {
+      return await this.userService.checkEmployerStatus(token)
+    } catch (error: any) {
+      if (error.cause === "user not found") {
+        throw new BadRequestException("Incorrect credentials or user not found")
+      }
+      throw new InternalServerErrorException("Something went wrong", { cause: error.cause })
+    }
+
+  }
 
   @Post("account/set_employer")
-  async setupEmployerAccount(@Headers("Authorization") token: string, @Body("company_name") companyName: string) {
+  async setupEmployerAccount(@Headers("Authorization") token: string, @Body("company_name") companyName: string, @Body("description") description: string) {
     try {
-      return await this.userService.setupEmployerAccount(companyName, token)
+      return await this.userService.setupEmployerAccount(companyName, token, description)
     } catch (error: any) {
       if (error.cause == "user does not exist") {
         throw new UnauthorizedException("Incorrect credentials or user not found")

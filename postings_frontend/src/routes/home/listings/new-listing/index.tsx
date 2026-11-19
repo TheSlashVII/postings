@@ -1,13 +1,22 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
 import { TitleSection } from '..'
 import { useState } from 'react'
 import type { JobPost } from '#/lib/types'
+import { api } from '#/lib/axios'
+import { useMutation } from '@tanstack/react-query'
 
 export const Route = createFileRoute('/home/listings/new-listing/')({
   component: RouteComponent,
+  loader: async function () {
+    const employerStatus = await api.get<{ isEmployerSet: boolean, companyData: { name: string, description: string | null } }>("/user/account/get_employer_status")
+    sessionStorage.setItem("companyData", JSON.stringify(employerStatus.data.companyData))
+  },
+  onError() {
+    throw redirect({ from: "/home/listings/new-listing/", to: "/auth/candidates/login" })
+  }
 })
 
-export function JobPostForm({ postData = null, onChange, onSubmit, isNewPost }: { postData: JobPost | null, onChange: Function | null, onSubmit: Function, isNewPost: boolean }) {
+export function JobPostForm({ postData = null, onChange, onSubmit, isNewPost, submitStatus }: { postData: JobPost | null, onChange: Function | null, onSubmit: Function, isNewPost: boolean, submitStatus: string }) {
 
   return (
     <form onSubmit={e => onSubmit(e)} className='flex flex-col  justify-between rounded-lg min-w-full grow bg-white p-5'>
@@ -53,18 +62,26 @@ export function JobPostForm({ postData = null, onChange, onSubmit, isNewPost }: 
 
 }
 function RouteComponent() {
-
+  const [formData, setFormData] = useState<JobPost>(() => {
+    let companySavedData: { name: string, description: string | null } = JSON.parse(sessionStorage.getItem("companyData")!)
+    let defaultForm = {
+      description: "",
+      experience_required: 0,
+      title: "",
+      company_name: companySavedData.name ?? ""
+    }
+    return defaultForm
+  })
   const [pageName, setPageName] = useState("Create listing")
+  const sendData = useMutation({
+    mutationFn: async function (newListing: JobPost) {
+
+    }
+  })
   const handleSubmit = function (e: any) {
     e.preventDefault()
     console.log(formData)
   }
-  const [formData, setFormData] = useState<JobPost>({
-    description: "",
-    experience_required: 0,
-    title: "",
-    company_name: ""
-  })
   function Navbar() {
     return (
       <nav className='flex gap-2 justify-end self-end text-xs'>
@@ -82,7 +99,7 @@ function RouteComponent() {
         <TitleSection sectionName={pageName} />
         <main className='grow-2 flex flex-col gap-2  md:px-10  items-center md:items-start justify-center md:justify-start'>
           <Navbar />
-          <JobPostForm isNewPost={true} onSubmit={handleSubmit} postData={formData} onChange={setFormData} />
+          <JobPostForm submitStatus={sendData.status} isNewPost={true} onSubmit={handleSubmit} postData={formData} onChange={setFormData} />
         </main>
       </div>
       <footer className='text-xs px-30 py-5'>postings.net</footer>

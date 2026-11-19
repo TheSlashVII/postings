@@ -6,6 +6,8 @@ import { AuthModule } from './auth/auth.module.js';
 import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { UserModule } from './user/user.module.js';
+import { JobController } from './job/job.controller.js';
+import { JobModule } from './job/job.module.js';
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 // loads the .env file in the root folder for the backend
 try {
@@ -47,7 +49,8 @@ export const defaultDbConfig = {
       autoLoadEntities: true,
       synchronize: false,
     }),
-    UserModule
+    UserModule,
+    JobModule
 
 
   ],

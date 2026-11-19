@@ -78,7 +78,7 @@ export class UserService {
     }
   }
 
-  async setupEmployerAccount(companyName: string, token: string) {
+  async setupEmployerAccount(companyName: string, token: string, description: string) {
     let formattedToken = token.split(" ")[1] // token information
     let userInfo: { sub: string } = this.jwtService.decode(formattedToken) // decoded token. The sub is the unique user id
 
@@ -98,7 +98,7 @@ export class UserService {
             // new company creation
             let cleanedCompanyName = companyName.trim()
             let urlFormattedName = cleanedCompanyName.toLowerCase().replaceAll(" ", "-")
-            let newCompany = this.companyRepository.create({ url_formatted_name: urlFormattedName, name: cleanedCompanyName })
+            let newCompany = this.companyRepository.create({ url_formatted_name: urlFormattedName, name: cleanedCompanyName, description: description })
 
             // user updating
             let newCompanyInserted = await transactionManager.save<Company>(newCompany)
@@ -111,6 +111,27 @@ export class UserService {
 
       }
     }
+
+
+  }
+  async checkEmployerStatus(token: string) {
+    let formattedToken = token.split(" ")[1]
+    let userInfo: { sub: string } = this.jwtService.decode(formattedToken)
+
+    const requestedUser = await this.userRepository.findOneBy({ id: userInfo.sub })
+    if (requestedUser) {
+      if (requestedUser.id_company) {
+        const companyData = await this.companyRepository.findOneBy({ id: requestedUser.id_company })
+
+        return { isEmployerSet: true, companyData: { name: companyData?.name, description: companyData?.description } }
+      }
+      return { isEmployerSet: false }
+
+    } else {
+      throw new Error("User not found or incorrect credentials", { cause: "user not found" })
+    }
+
+
 
 
   }

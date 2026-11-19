@@ -38,7 +38,7 @@ export function formatPhoneNumber(number: string) {
 }
 
 export async function verifySession() {
-  return await api.get("/user/account/verify_session")
+  return await api.get<{ isSessionValid: boolean }>("/user/account/verify_session")
 }
 
 export function logout(navFunction: Promise<void>): void {

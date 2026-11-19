@@ -38,3 +38,10 @@ export type ApplicantProfile = {
   phone: string,
   experience: JobExperience[] | null
 }
+
+export type Company = {
+  id?: string,
+  url_formatted_name: string,
+  name: string,
+  description: string,
+}

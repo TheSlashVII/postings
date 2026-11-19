@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import type { JobPost } from '#/lib/types.ts'
 import { useState } from 'react'
+import { verifySession } from '#/lib/sharedFunctions'
 
 export const Route = createFileRoute('/home/listings/')({
   component: RouteComponent,

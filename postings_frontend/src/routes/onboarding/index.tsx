@@ -7,7 +7,8 @@ import { api } from '#/lib/axios'
 export const Route = createFileRoute('/onboarding/')({
   component: RouteComponent,
   loader: verifySession, // async function that checks if the session is valid
-  onError() {
+  onError(err) {
+    console.log(err)
     throw redirect({ from: "/onboarding/", to: "/auth/candidates/login" })
   }
 })
