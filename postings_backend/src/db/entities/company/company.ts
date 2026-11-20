@@ -2,6 +2,7 @@ import { Entity, Column, PrimaryGeneratedColumn, OneToMany, ManyToMany, JoinTabl
 import type { Relation } from "typeorm";
 import { User } from "../user/user.js";
 import { Sector } from "../sector/sector.js";
+import { JobPost } from "../job_post/job_post.js";
 @Entity()
 export class Company {
 
@@ -25,6 +26,9 @@ export class Company {
 
   @OneToMany(() => User, (user) => user.company)
   user: Relation<User>
+
+  @OneToMany(() => JobPost, (jobPost) => jobPost.company)
+  jobPost: Relation<JobPost>
 
 
   @ManyToMany(() => Sector)

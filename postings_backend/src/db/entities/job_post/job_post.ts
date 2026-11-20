@@ -1,7 +1,8 @@
-import { Entity, Column, PrimaryGeneratedColumn, OneToMany, ManyToMany, JoinTable } from "typeorm";
+import { Entity, Column, PrimaryGeneratedColumn, OneToMany, ManyToMany, JoinTable, ManyToOne, JoinColumn } from "typeorm";
 import type { Relation } from "typeorm";
 import { ApplicationStatus } from "../application-status/application-status.js";
 import { Sector } from "../sector/sector.js";
+import { Company } from "../company/company.js";
 @Entity("job_post")
 export class JobPost {
   @PrimaryGeneratedColumn("uuid")
@@ -13,11 +14,20 @@ export class JobPost {
   @Column()
   experience_required: number
 
-  @Column()
-  description: number
+  @Column({
+    length: "1000"
+  })
+  description: string
 
   @Column()
   post_status: string
+
+  @Column()
+  id_company: string
+
+  @ManyToOne(() => Company, (company) => company.jobPost)
+  @JoinColumn({ name: "id_company" })
+  company: Relation<Company>
 
   @OneToMany(() => ApplicationStatus, (applicationStatus) => applicationStatus.jobPost)
   applicationStatus: Relation<ApplicationStatus>
