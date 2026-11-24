@@ -1,4 +1,4 @@
-import { Entity, Column, PrimaryGeneratedColumn, OneToMany, ManyToMany, JoinTable, ManyToOne, JoinColumn } from "typeorm";
+import { Entity, Column, PrimaryGeneratedColumn, OneToMany, ManyToMany, JoinTable, ManyToOne, JoinColumn, CreateDateColumn } from "typeorm";
 import type { Relation } from "typeorm";
 import { ApplicationStatus } from "../application-status/application-status.js";
 import { Sector } from "../sector/sector.js";
@@ -15,12 +15,17 @@ export class JobPost {
   experience_required: number
 
   @Column({
-    length: "1000"
+    length: "1000",
   })
   description: string
 
-  @Column()
+  @Column({
+    default: "Open"
+  })
   post_status: string
+
+  @CreateDateColumn()
+  created_date: Date
 
   @Column()
   id_company: string

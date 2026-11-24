@@ -1,30 +1,112 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
 import type { JobPost } from '#/lib/types.ts'
 import { useState } from 'react'
 import { verifySession } from '#/lib/sharedFunctions'
+import { api } from '#/lib/axios'
+import { useMutation } from '@tanstack/react-query'
 
 export const Route = createFileRoute('/home/listings/')({
   component: RouteComponent,
+  loader: async function () {
+    try {
+      await verifySession()
+    } catch (error) {
+      throw redirect({ from: "/home/listings/", to: "/auth/candidates/login" })
+    }
+    let listings = await api.get<{ offers: JobPost[], page: number, totalPageCount: number }>("/job/offers")
+    /*
+    if (listings.status == 200) {
+      sessionStorage.setItem("job_offers", JSON.stringify(listings.data))
+    }
+    */
+    return listings.data
+  }
 })
 
 
+export function ListingCardCandidate({ listingData }: { listingData: JobPost }) {
+
+  let formattedDate = new Date(listingData.created_date?.toString()!)
+  // let navigate = useNavigate({})
+  const deletePost = useMutation({
+    mutationFn: async function (id: string) {
+      return api.delete(`/job/offer/${id}`)
+    },
+    onSuccess() {
+      // throw redirect({ from: "/home/listings/", to: "/home/listings" })
+      throw redirect({ to: "/home/listings" })
+    }
+  })
+  return (
+    <div key={listingData.id} className='h-fit border rounded p-2'>
+      <p className='text-sm font-bold'>{listingData.title}</p>
+      <p className='text-[0.7rem] font-semibold'>{listingData.company?.name}</p>
+      <p className='text-[0.6rem]'>Status: <span className='font-semibold'>{listingData.post_status}</span> </p>
+      <p className='text-[0.6rem]'>{`Date created: ${formattedDate.toLocaleString().split(', ')[0]}`}</p>
+    </div>
+  )
+}
+
 export function ListingCard({ listingData }: { listingData: JobPost }) {
+  let formattedDate = new Date(listingData.created_date?.toString()!)
+  // let navigate = useNavigate({})
+  const deletePost = useMutation({
+    mutationFn: async function (id: string) {
+      return api.delete(`/job/offer/${id}`)
+    },
+    onSuccess() {
+      // throw redirect({ from: "/home/listings/", to: "/home/listings" })
+      throw redirect({ to: "/home/listings" })
+    }
+  })
+  const manageUrl = `/home/listings/manage/${listingData.id}`
+  return (
+    <div key={listingData.id} className='h-fit border rounded p-2'>
+      <p className='text-sm font-bold'>{listingData.title}</p>
+      <p className='text-[0.7rem] font-semibold'>{listingData.company?.name}</p>
+      <p className='text-[0.6rem]'>Status: <span className='font-semibold'>{listingData.post_status}</span> </p>
+      <p className='text-[0.6rem]'>{`Date created: ${formattedDate.toLocaleString().split(', ')[0]}`}</p>
+      <div className='flex gap-2 w-full mt-1'>
+        <button onClick={e => deletePost.mutate(listingData.id!)} className='rounded border-2  border-(--secondary-colour) hover:bg-gray-100 transition-colors font-semibold text-sm text-(--secondary-colour) px-4 py-1'>Delete</button>
+        <Link to={manageUrl} className='rounded bg-(--secondary-colour) font-semibold text-white text-sm px-4 py-1 hover:bg-(--secondary-colour)/70 hover:cursor-pointer transition-colors'>Manage</Link>
+      </div>
+    </div>
+  )
+
 
 }
-export function ListingsGrid() {
-  return (
-    <div className='bg-white px-5 py-3 flex flex-col justify-between grow w-full rounded border-b-3 border-b-(--main-accent)'>
-      <p className='shrink'>Ts</p>
-      <div className='grid grid-cols-3 w-full gap-2 grow'>
+// this component requires a route that retrieves the offers with this structure: {page:number, totalPageCount: number, offers:JobPost[]}
+export function ListingsGrid({ jobOffers, accountType }: { jobOffers: JobPost[], accountType: "employer" | "candidate" }) {
 
-      </div>
-      <p className='shrink'>Footer grid</p>
+  return (
+    <div className='bg-white px-5 py-3 gap-2 flex flex-col justify-between grow w-full rounded border-b-3 border-b-(--main-accent)'>
+      {accountType == "employer" ?
+        <p className='shrink'>{jobOffers.length > 0 ? "Available Listings" : ""}</p>
+        :
+        <p className='shrink'>{jobOffers.length > 0 ? "Applied positions" : ""}</p>}
+
+      {jobOffers.length > 0 ?
+        <div className='grid grid-cols-1 md:grid-cols-2 md:grid-rows-6 lg:grid-cols-4 lg:grid-rows-3 w-full gap-2 grow'>
+          {
+            accountType == "employer" ?
+              jobOffers.map(item => ListingCard({ listingData: item }))
+              :
+              jobOffers.map(item => ListingCardCandidate({ listingData: item }))
+          }
+        </div>
+        :
+        <div className='w-full grow flex items-center justify-center'>
+          <p>No job offers available</p>
+        </div>
+      }
+      <div className='shrink'>Page {`${Route.useLoaderData().page + 1} of ${Route.useLoaderData().totalPageCount + 1}`}</div>
 
 
     </div>
   )
 
 }
+// some pages depend on this component
 export function TitleSection({ sectionName }: { sectionName: string }) {
   return (
     <div className='shrink-2 flex justify-center gap-3 md:justify-between items-center px-10 '>
@@ -34,6 +116,9 @@ export function TitleSection({ sectionName }: { sectionName: string }) {
   )
 }
 function RouteComponent() {
+  const navigate = useNavigate({ from: "/home/listings/" })
+  const [pageName, setPageName] = useState<string>("Listings")
+  const jobOffersRetrieved: JobPost[] = Route.useLoaderData().offers
   function Navbar() {
     return (
       <nav className='flex gap-2 justify-end text-xs'>
@@ -65,8 +150,6 @@ function RouteComponent() {
     )
   }
 
-  const navigate = useNavigate({ from: "/home/listings/" })
-  const [pageName, setPageName] = useState<string>("Listings")
   return (
     <div className='flex flex-col justify-between items-center md:items-start min-h-screen bg-(--default-bg) font-[ibm-sans]'>
       <div className='flex flex-col grow md:shrink-0 lg:py-10 lg:px-20 py-10 px-5 justify-between md:justify-start gap-10 w-full'>
@@ -78,7 +161,7 @@ function RouteComponent() {
             <Navbar />
             <SearchBar />
           </div>
-          <ListingsGrid />
+          <ListingsGrid accountType='employer' jobOffers={jobOffersRetrieved} />
 
         </main>
       </div>

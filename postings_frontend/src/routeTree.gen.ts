@@ -17,7 +17,8 @@ import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
 import { Route as AuthCandidatesLoginRouteImport } from './routes/auth/candidates/login'
 import { Route as AuthEmployersLoginRouteImport } from './routes/auth/employers/login'
 import { Route as HomeListingsIndexRouteImport } from './routes/home/listings/index'
-import { Route as HomeListingsNewListingIndexRouteImport } from './routes/home/listings/new-listing/index'
+import { Route as HomeListingsNewListingRouteImport } from './routes/home/listings/new-listing'
+import { Route as HomeListingsManageJobIdRouteImport } from './routes/home/listings/manage/$jobId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -59,12 +60,16 @@ const HomeListingsIndexRoute = HomeListingsIndexRouteImport.update({
   path: '/home/listings/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const HomeListingsNewListingIndexRoute =
-  HomeListingsNewListingIndexRouteImport.update({
-    id: '/home/listings/new-listing/',
-    path: '/home/listings/new-listing/',
-    getParentRoute: () => rootRouteImport,
-  } as any)
+const HomeListingsNewListingRoute = HomeListingsNewListingRouteImport.update({
+  id: '/home/listings/new-listing',
+  path: '/home/listings/new-listing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HomeListingsManageJobIdRoute = HomeListingsManageJobIdRouteImport.update({
+  id: '/home/listings/manage/$jobId',
+  path: '/home/listings/manage/$jobId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -74,8 +79,9 @@ export interface FileRoutesByFullPath {
   '/onboarding/': typeof OnboardingIndexRoute
   '/auth/candidates/login': typeof AuthCandidatesLoginRoute
   '/auth/employers/login': typeof AuthEmployersLoginRoute
+  '/home/listings/new-listing': typeof HomeListingsNewListingRoute
   '/home/listings/': typeof HomeListingsIndexRoute
-  '/home/listings/new-listing/': typeof HomeListingsNewListingIndexRoute
+  '/home/listings/manage/$jobId': typeof HomeListingsManageJobIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -85,8 +91,9 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingIndexRoute
   '/auth/candidates/login': typeof AuthCandidatesLoginRoute
   '/auth/employers/login': typeof AuthEmployersLoginRoute
+  '/home/listings/new-listing': typeof HomeListingsNewListingRoute
   '/home/listings': typeof HomeListingsIndexRoute
-  '/home/listings/new-listing': typeof HomeListingsNewListingIndexRoute
+  '/home/listings/manage/$jobId': typeof HomeListingsManageJobIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -97,8 +104,9 @@ export interface FileRoutesById {
   '/onboarding/': typeof OnboardingIndexRoute
   '/auth/candidates/login': typeof AuthCandidatesLoginRoute
   '/auth/employers/login': typeof AuthEmployersLoginRoute
+  '/home/listings/new-listing': typeof HomeListingsNewListingRoute
   '/home/listings/': typeof HomeListingsIndexRoute
-  '/home/listings/new-listing/': typeof HomeListingsNewListingIndexRoute
+  '/home/listings/manage/$jobId': typeof HomeListingsManageJobIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -110,8 +118,9 @@ export interface FileRouteTypes {
     | '/onboarding/'
     | '/auth/candidates/login'
     | '/auth/employers/login'
+    | '/home/listings/new-listing'
     | '/home/listings/'
-    | '/home/listings/new-listing/'
+    | '/home/listings/manage/$jobId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -121,8 +130,9 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/auth/candidates/login'
     | '/auth/employers/login'
-    | '/home/listings'
     | '/home/listings/new-listing'
+    | '/home/listings'
+    | '/home/listings/manage/$jobId'
   id:
     | '__root__'
     | '/'
@@ -132,8 +142,9 @@ export interface FileRouteTypes {
     | '/onboarding/'
     | '/auth/candidates/login'
     | '/auth/employers/login'
+    | '/home/listings/new-listing'
     | '/home/listings/'
-    | '/home/listings/new-listing/'
+    | '/home/listings/manage/$jobId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -144,8 +155,9 @@ export interface RootRouteChildren {
   OnboardingIndexRoute: typeof OnboardingIndexRoute
   AuthCandidatesLoginRoute: typeof AuthCandidatesLoginRoute
   AuthEmployersLoginRoute: typeof AuthEmployersLoginRoute
+  HomeListingsNewListingRoute: typeof HomeListingsNewListingRoute
   HomeListingsIndexRoute: typeof HomeListingsIndexRoute
-  HomeListingsNewListingIndexRoute: typeof HomeListingsNewListingIndexRoute
+  HomeListingsManageJobIdRoute: typeof HomeListingsManageJobIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -206,11 +218,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HomeListingsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/home/listings/new-listing/': {
-      id: '/home/listings/new-listing/'
+    '/home/listings/new-listing': {
+      id: '/home/listings/new-listing'
       path: '/home/listings/new-listing'
-      fullPath: '/home/listings/new-listing/'
-      preLoaderRoute: typeof HomeListingsNewListingIndexRouteImport
+      fullPath: '/home/listings/new-listing'
+      preLoaderRoute: typeof HomeListingsNewListingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/home/listings/manage/$jobId': {
+      id: '/home/listings/manage/$jobId'
+      path: '/home/listings/manage/$jobId'
+      fullPath: '/home/listings/manage/$jobId'
+      preLoaderRoute: typeof HomeListingsManageJobIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -224,8 +243,9 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingIndexRoute: OnboardingIndexRoute,
   AuthCandidatesLoginRoute: AuthCandidatesLoginRoute,
   AuthEmployersLoginRoute: AuthEmployersLoginRoute,
+  HomeListingsNewListingRoute: HomeListingsNewListingRoute,
   HomeListingsIndexRoute: HomeListingsIndexRoute,
-  HomeListingsNewListingIndexRoute: HomeListingsNewListingIndexRoute,
+  HomeListingsManageJobIdRoute: HomeListingsManageJobIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

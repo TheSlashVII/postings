@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { api, apiPublic } from '#/lib/axios'
 import { useEffect, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import { AxiosError } from 'axios'
 export const Route = createFileRoute('/auth/candidates/login')({
   component: RouteComponent,
 })
@@ -30,7 +31,12 @@ function RouteComponent() {
       localStorage.setItem("token", data.data.accessToken)
       checkAccountStatus.mutate()
     },
-    onError(error) {
+    onError(error: AxiosError) {
+      if (error.code == "ERR_NETWORK") {
+        // console.log("reached")
+        setToastMessage("Something went wrong. Try again later.")
+        return
+      }
       // @ts-ignore
       setToastMessage(error.response.data.message)
     }

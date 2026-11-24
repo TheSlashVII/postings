@@ -22,10 +22,14 @@ export type OnboardingPersonalDetails = {
 export type JobPost = {
   title: string,
   company_name: string,
-  experience_required: number,
+  experience_required: number | string,
   description: string,
   sector?: string | string[],
-  status?: string,
+  // new properties
+  id?: string
+  post_status?: string,
+  created_date?: Date | string
+  company?: Company // added for when receiving data with joins from the database 
 }
 
 export type ApplicantProfile = {

@@ -1,22 +1,23 @@
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
-import { TitleSection } from '..'
-import { useState } from 'react'
+import { TitleSection } from '.'
+import { useEffect, useState } from 'react'
 import type { JobPost } from '#/lib/types'
 import { api } from '#/lib/axios'
 import { useMutation } from '@tanstack/react-query'
 
-export const Route = createFileRoute('/home/listings/new-listing/')({
+export const Route = createFileRoute('/home/listings/new-listing')({
   component: RouteComponent,
   loader: async function () {
     const employerStatus = await api.get<{ isEmployerSet: boolean, companyData: { name: string, description: string | null } }>("/user/account/get_employer_status")
-    sessionStorage.setItem("companyData", JSON.stringify(employerStatus.data.companyData))
+    // sessionStorage.setItem("companyData", JSON.stringify(employerStatus.data.companyData))
+    return employerStatus.data
   },
   onError() {
-    throw redirect({ from: "/home/listings/new-listing/", to: "/auth/candidates/login" })
+    throw redirect({ from: "/home/listings/new-listing", to: "/auth/candidates/login" })
   }
 })
 
-export function JobPostForm({ postData = null, onChange, onSubmit, isNewPost, submitStatus }: { postData: JobPost | null, onChange: Function | null, onSubmit: Function, isNewPost: boolean, submitStatus: string }) {
+export function JobPostForm({ postData = null, onChange, onSubmit, isNewPost, submitStatus, toastMessage }: { postData: JobPost | null, onChange: Function | null, onSubmit: Function, isNewPost: boolean, submitStatus: string, toastMessage: string | null }) {
 
   return (
     <form onSubmit={e => onSubmit(e)} className='flex flex-col  justify-between rounded-lg min-w-full grow bg-white p-5'>
@@ -35,7 +36,7 @@ export function JobPostForm({ postData = null, onChange, onSubmit, isNewPost, su
           <div className='flex flex-col gap-2'>
             <label htmlFor='experience' className='text-sm'>Years of experience required</label>
             {onChange ?
-              <input value={postData?.experience_required} onChange={e => onChange({ ...postData, experience_required: Number(e.target.value) })} id="experience" type='number' className='border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' placeholder='5 years' />
+              <input value={postData?.experience_required} onChange={e => onChange({ ...postData, experience_required: String(e.target.value) })} id="experience" type='number' className='border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' placeholder='5 years' />
               :
               <input value={postData?.experience_required} id="experience" type='number' className='border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' placeholder='5 years' />
             }
@@ -53,20 +54,24 @@ export function JobPostForm({ postData = null, onChange, onSubmit, isNewPost, su
 
       </div>
       {/* Bottom buttons */}
-      <div className='flex justify-end gap-3 shrink '>
+      <div className='flex justify-between gap-3 shrink '>
         {/* <button className='hidden'>Preview</button>  */}
-        <button type='submit' className='px-6 py-2 rounded  text-sm font-medium bg-(--secondary-colour) text-white'>{!isNewPost ? "Save" : "Post"}</button>
+
+        <p className='text-sm'>{toastMessage}</p>
+        <button type='submit' className={submitStatus == "pending" ? 'self-end bg-(--secondary-colour)/80 text-white/90 py-2 px-8 rounded-sm font-bold text-sm' : 'hover:bg-(--secondary-colour)/70 hover:cursor-pointer transition-colors self-end bg-(--secondary-colour) text-white py-2 px-8 rounded-sm font-bold text-sm'}>{!isNewPost ? "Save" : "Post"}</button>
       </div>
     </form>
   )
 
 }
 function RouteComponent() {
+  const [toastMesage, setToastMessage] = useState<string | null>(null)
+  const navigate = useNavigate({ from: "/home/listings/new-listing" })
+  let companySavedData: { name: string, description: string | null } = Route.useLoaderData().companyData
   const [formData, setFormData] = useState<JobPost>(() => {
-    let companySavedData: { name: string, description: string | null } = JSON.parse(sessionStorage.getItem("companyData")!)
     let defaultForm = {
       description: "",
-      experience_required: 0,
+      experience_required: "0",
       title: "",
       company_name: companySavedData.name ?? ""
     }
@@ -75,12 +80,24 @@ function RouteComponent() {
   const [pageName, setPageName] = useState("Create listing")
   const sendData = useMutation({
     mutationFn: async function (newListing: JobPost) {
+      return api.post<{ message: string }>("/job/new", newListing)
+    },
+    onSettled(data, error: any) {
+      if (error) {
+        setToastMessage(error.message)
 
+      } else {
+        setToastMessage(data?.data.message!)
+      }
+    },
+    onSuccess() {
+      navigate({ to: "/home/listings" })
     }
   })
   const handleSubmit = function (e: any) {
     e.preventDefault()
-    console.log(formData)
+    sendData.mutate(formData)
+    // console.log(formData)
   }
   function Navbar() {
     return (
@@ -93,13 +110,25 @@ function RouteComponent() {
       </nav>
     )
   }
+  // const [renderForm, setRenderForm] = useState(JobPostForm({ postData: formData, onChange: setFormData, onSubmit: handleSubmit, isNewPost: true, toastMessage: toastMesage!, submitStatus: sendData.status }))
+  /*
+  useEffect(() => {
+    console.log("rerendered")
+    // <JobPostForm toastMessage={toastMesage} submitStatus={sendData.status} isNewPost={true} onSubmit={handleSubmit} postData={formData} onChange={setFormData} />
+    // setRenderForm(<JobPostForm toastMessage={toastMesage} submitStatus={sendData.status} isNewPost={true} onSubmit={handleSubmit} postData={formData} onChange={setFormData} />)
+    setRenderForm(JobPostForm({ postData: formData, onChange: setFormData, onSubmit: handleSubmit, isNewPost: true, toastMessage: toastMesage!, submitStatus: sendData.status }))
+
+  }, [sendData.status])
+  */
+
   return (
     <div className='flex flex-col justify-between items-center md:items-start min-h-screen bg-(--default-bg) font-[ibm-sans]'>
       <div className='flex flex-col grow md:shrink-0 lg:py-10 lg:px-20 py-10 px-5 justify-between md:justify-start gap-10 w-full'>
         <TitleSection sectionName={pageName} />
         <main className='grow-2 flex flex-col gap-2  md:px-10  items-center md:items-start justify-center md:justify-start'>
           <Navbar />
-          <JobPostForm submitStatus={sendData.status} isNewPost={true} onSubmit={handleSubmit} postData={formData} onChange={setFormData} />
+          { /*JobPostForm({ postData: formData, onChange: setFormData, onSubmit: handleSubmit, isNewPost: true, toastMessage: toastMesage!, submitStatus: sendData.status }) */}
+          <JobPostForm toastMessage={toastMesage} submitStatus={sendData.status} isNewPost={true} onSubmit={handleSubmit} postData={formData} onChange={setFormData} />
         </main>
       </div>
       <footer className='text-xs px-30 py-5'>postings.net</footer>
