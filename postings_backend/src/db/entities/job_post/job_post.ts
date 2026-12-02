@@ -15,7 +15,7 @@ export class JobPost {
   experience_required: number
 
   @Column({
-    length: "1000",
+    type: "text",
   })
   description: string
 

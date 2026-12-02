@@ -10,12 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthRegisterRouteImport } from './routes/auth/register'
 import { Route as CompanySetupCompanyRouteImport } from './routes/company/setup-company'
 import { Route as HomeIndexRouteImport } from './routes/home/index'
+import { Route as JobSearchIndexRouteImport } from './routes/job-search/index'
 import { Route as OnboardingIndexRouteImport } from './routes/onboarding/index'
-import { Route as AuthCandidatesLoginRouteImport } from './routes/auth/candidates/login'
-import { Route as AuthEmployersLoginRouteImport } from './routes/auth/employers/login'
 import { Route as HomeListingsIndexRouteImport } from './routes/home/listings/index'
 import { Route as HomeListingsNewListingRouteImport } from './routes/home/listings/new-listing'
 import { Route as HomeListingsManageJobIdRouteImport } from './routes/home/listings/manage/$jobId'
@@ -23,6 +23,11 @@ import { Route as HomeListingsManageJobIdRouteImport } from './routes/home/listi
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/auth/login',
+  path: '/auth/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRegisterRoute = AuthRegisterRouteImport.update({
@@ -40,19 +45,14 @@ const HomeIndexRoute = HomeIndexRouteImport.update({
   path: '/home/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JobSearchIndexRoute = JobSearchIndexRouteImport.update({
+  id: '/job-search/',
+  path: '/job-search/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingIndexRoute = OnboardingIndexRouteImport.update({
   id: '/onboarding/',
   path: '/onboarding/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthCandidatesLoginRoute = AuthCandidatesLoginRouteImport.update({
-  id: '/auth/candidates/login',
-  path: '/auth/candidates/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthEmployersLoginRoute = AuthEmployersLoginRouteImport.update({
-  id: '/auth/employers/login',
-  path: '/auth/employers/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HomeListingsIndexRoute = HomeListingsIndexRouteImport.update({
@@ -73,24 +73,24 @@ const HomeListingsManageJobIdRoute = HomeListingsManageJobIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/company/setup-company': typeof CompanySetupCompanyRoute
   '/home/': typeof HomeIndexRoute
+  '/job-search/': typeof JobSearchIndexRoute
   '/onboarding/': typeof OnboardingIndexRoute
-  '/auth/candidates/login': typeof AuthCandidatesLoginRoute
-  '/auth/employers/login': typeof AuthEmployersLoginRoute
   '/home/listings/new-listing': typeof HomeListingsNewListingRoute
   '/home/listings/': typeof HomeListingsIndexRoute
   '/home/listings/manage/$jobId': typeof HomeListingsManageJobIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/company/setup-company': typeof CompanySetupCompanyRoute
   '/home': typeof HomeIndexRoute
+  '/job-search': typeof JobSearchIndexRoute
   '/onboarding': typeof OnboardingIndexRoute
-  '/auth/candidates/login': typeof AuthCandidatesLoginRoute
-  '/auth/employers/login': typeof AuthEmployersLoginRoute
   '/home/listings/new-listing': typeof HomeListingsNewListingRoute
   '/home/listings': typeof HomeListingsIndexRoute
   '/home/listings/manage/$jobId': typeof HomeListingsManageJobIdRoute
@@ -98,12 +98,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
   '/company/setup-company': typeof CompanySetupCompanyRoute
   '/home/': typeof HomeIndexRoute
+  '/job-search/': typeof JobSearchIndexRoute
   '/onboarding/': typeof OnboardingIndexRoute
-  '/auth/candidates/login': typeof AuthCandidatesLoginRoute
-  '/auth/employers/login': typeof AuthEmployersLoginRoute
   '/home/listings/new-listing': typeof HomeListingsNewListingRoute
   '/home/listings/': typeof HomeListingsIndexRoute
   '/home/listings/manage/$jobId': typeof HomeListingsManageJobIdRoute
@@ -112,36 +112,36 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth/login'
     | '/auth/register'
     | '/company/setup-company'
     | '/home/'
+    | '/job-search/'
     | '/onboarding/'
-    | '/auth/candidates/login'
-    | '/auth/employers/login'
     | '/home/listings/new-listing'
     | '/home/listings/'
     | '/home/listings/manage/$jobId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth/login'
     | '/auth/register'
     | '/company/setup-company'
     | '/home'
+    | '/job-search'
     | '/onboarding'
-    | '/auth/candidates/login'
-    | '/auth/employers/login'
     | '/home/listings/new-listing'
     | '/home/listings'
     | '/home/listings/manage/$jobId'
   id:
     | '__root__'
     | '/'
+    | '/auth/login'
     | '/auth/register'
     | '/company/setup-company'
     | '/home/'
+    | '/job-search/'
     | '/onboarding/'
-    | '/auth/candidates/login'
-    | '/auth/employers/login'
     | '/home/listings/new-listing'
     | '/home/listings/'
     | '/home/listings/manage/$jobId'
@@ -149,12 +149,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthLoginRoute: typeof AuthLoginRoute
   AuthRegisterRoute: typeof AuthRegisterRoute
   CompanySetupCompanyRoute: typeof CompanySetupCompanyRoute
   HomeIndexRoute: typeof HomeIndexRoute
+  JobSearchIndexRoute: typeof JobSearchIndexRoute
   OnboardingIndexRoute: typeof OnboardingIndexRoute
-  AuthCandidatesLoginRoute: typeof AuthCandidatesLoginRoute
-  AuthEmployersLoginRoute: typeof AuthEmployersLoginRoute
   HomeListingsNewListingRoute: typeof HomeListingsNewListingRoute
   HomeListingsIndexRoute: typeof HomeListingsIndexRoute
   HomeListingsManageJobIdRoute: typeof HomeListingsManageJobIdRoute
@@ -167,6 +167,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/login': {
+      id: '/auth/login'
+      path: '/auth/login'
+      fullPath: '/auth/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth/register': {
@@ -190,25 +197,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HomeIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/job-search/': {
+      id: '/job-search/'
+      path: '/job-search'
+      fullPath: '/job-search/'
+      preLoaderRoute: typeof JobSearchIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding/': {
       id: '/onboarding/'
       path: '/onboarding'
       fullPath: '/onboarding/'
       preLoaderRoute: typeof OnboardingIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/candidates/login': {
-      id: '/auth/candidates/login'
-      path: '/auth/candidates/login'
-      fullPath: '/auth/candidates/login'
-      preLoaderRoute: typeof AuthCandidatesLoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/employers/login': {
-      id: '/auth/employers/login'
-      path: '/auth/employers/login'
-      fullPath: '/auth/employers/login'
-      preLoaderRoute: typeof AuthEmployersLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/home/listings/': {
@@ -237,12 +237,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthLoginRoute: AuthLoginRoute,
   AuthRegisterRoute: AuthRegisterRoute,
   CompanySetupCompanyRoute: CompanySetupCompanyRoute,
   HomeIndexRoute: HomeIndexRoute,
+  JobSearchIndexRoute: JobSearchIndexRoute,
   OnboardingIndexRoute: OnboardingIndexRoute,
-  AuthCandidatesLoginRoute: AuthCandidatesLoginRoute,
-  AuthEmployersLoginRoute: AuthEmployersLoginRoute,
   HomeListingsNewListingRoute: HomeListingsNewListingRoute,
   HomeListingsIndexRoute: HomeListingsIndexRoute,
   HomeListingsManageJobIdRoute: HomeListingsManageJobIdRoute,

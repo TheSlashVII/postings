@@ -13,7 +13,7 @@ export const Route = createFileRoute('/home/listings/manage/$jobId')({
     try {
       await verifySession()
     } catch (error) {
-      throw redirect({ from: "/home/listings/manage/$jobId", to: "/auth/candidates/login" })
+      throw redirect({ from: "/home/listings/manage/$jobId", to: "/auth/login" })
     }
     const employerStatus = await api.get<{ isEmployerSet: boolean, companyData: { name: string, description: string | null } }>("/user/account/get_employer_status")
     const jobPostData = await api.get<JobPost>(`/job/offer/${params.jobId}`)
@@ -56,8 +56,10 @@ function RouteComponent() {
       navigate({ to: "/home/listings" })
     }
   })
-  const handleSubmit = function (e: any) {
-    e.preventDefault()
+  const handleSubmit = function (e: any = undefined) {
+    if (e) {
+      e.preventDefault()
+    }
     sendData.mutate(formData)
     // console.log(formData)
   }

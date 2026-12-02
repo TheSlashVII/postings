@@ -4,6 +4,7 @@ import { api, apiPublic } from '#/lib/axios'
 import { useState } from 'react'
 import { useForm } from '@tanstack/react-form'
 import z from 'zod'
+import { AxiosError } from 'axios'
 
 export const Route = createFileRoute('/auth/register')({
   component: RouteComponent,
@@ -20,28 +21,22 @@ function RouteComponent() {
     email: z.email("You must write a valid email").min(5),
     password: z.string().min(7, "A password must be at least 7 characters long")
   })
-
-
   const registerForm = useForm({
     defaultValues: {
       email: "",
       password: ""
     },
-    onSubmit: async ({ value }) => {
+    onSubmit: ({ value }) => {
       setToastMessage(null) // hide message 
       // email and password variables used for the login process attempt after registering the account
       setEmail(value.email)
       setPassword(value.password)
-      await sendData.mutateAsync(value)
-      if (sendData.isSuccess) {
-        login.mutate()
-      }
+      sendData.mutate(value)
     },
     validators: {
       onSubmit: userValidation,
       onBlur: userValidation
     }
-
   })
   // checks if the account is new or not
   const checkAccountStatus = useMutation({
@@ -60,11 +55,11 @@ function RouteComponent() {
       const { data } = await apiPublic.post<{ accessToken?: string }>("/auth/login", { email: email, password: password });
       return data;
     },
-    async onSuccess(data) {
+    onSuccess: (data) => {
       const token: string = data.accessToken!
       localStorage.setItem("token", token)
       // console.log(login.data)
-      await checkAccountStatus.mutateAsync()
+      checkAccountStatus.mutateAsync()
     },
 
   })
@@ -72,17 +67,17 @@ function RouteComponent() {
     mutationFn: function (data: { email: string, password: string }) {
       return apiPublic.post<{ message: string }>("/auth/register", data);
     },
-    onError(error) {
-      // console.log(error.response.data.message)
+    onError(error: AxiosError) {
       // @ts-ignore
-      if (error.response) {
-        // @ts-ignore
-        setToastMessage(error.response.data.message)
+      if (error.code == "ERR_NETWORK") {
+        setToastMessage("Something went wrong. Try again later")
         return
       }
-      setToastMessage("Something went wrong. Try again later")
-
-
+      // @ts-ignore
+      setToastMessage(error.response.data.message)
+    },
+    onSuccess: () => {
+      login.mutate()
     }
   })
   /*
@@ -109,7 +104,7 @@ function RouteComponent() {
         <registerForm.Field name='email' children={(field) => (
           <div className='mt-5 flex flex-col gap-2'>
             <label htmlFor={field.name}>Email</label>
-            <input name={field.name} value={field.state.value} onBlur={e => field.handleBlur} onChange={e => field.handleChange(e.target.value)} id='email' className='py-1 px-2 border-[0.5px] rounded bg-(--input-accent) border-(--main-accent) outline-0' placeholder='example@email.com' />
+            <input name={field.name} value={field.state.value} onBlur={field.handleBlur} onChange={e => field.handleChange(e.target.value)} id='email' className='py-1 px-2 border-[0.5px] rounded bg-(--input-accent) border-(--main-accent) outline-0' placeholder='example@email.com' />
             {field.state.meta.errors.length > 0 && field.state.meta.isTouched && <span className='text-red-800'>{field.state.meta.errors[0]?.message}</span>}
           </div>
         )} >
@@ -125,13 +120,12 @@ function RouteComponent() {
       </div>
       {/* Other links */}
       <div className='flex flex-col gap-2 mb-5 text-xs'>
-        <p>Are you an employer? Login here instead <Link to='/auth/employers/login' className='text-(--secondary-colour) font-bold hover:text-(--secondary-colour)/70 transition-colors'>here.</Link>  </p>
-        <p>Already have an account? Login <Link to='/auth/candidates/login' className='text-(--secondary-colour) font-bold hover:text-(--secondary-colour)/70 transition-colors'>here.</Link> </p>
+        <p>Already have an account? Login <Link to='/auth/login' className='text-(--secondary-colour) font-bold hover:text-(--secondary-colour)/70 transition-colors'>here.</Link> </p>
       </div>
       <p className='text-red-800 text-sm'>{toastMessage ?? ""}</p>
 
       {/* submit button */}
-      <button type='submit' className={sendData.isPending ? 'self-end bg-(--secondary-colour)/80 text-white/90 py-2 px-8 rounded-sm font-bold text-sm' : 'hover:bg-(--secondary-colour)/70 hover:cursor-pointer transition-colors self-end bg-(--secondary-colour) text-white py-2 px-8 rounded-sm font-bold text-sm'}>Submit</button>
+      <button type='submit' disabled={sendData.isPending} className={sendData.isPending ? 'self-end bg-(--secondary-colour)/80 text-white/90 py-2 px-8 rounded-sm font-bold text-sm' : 'hover:bg-(--secondary-colour)/70 hover:cursor-pointer transition-colors self-end bg-(--secondary-colour) text-white py-2 px-8 rounded-sm font-bold text-sm'}>Submit</button>
 
     </form>
     <div className='text-center flex md:flex-col md:gap-15 gap-2 grow items-center'>

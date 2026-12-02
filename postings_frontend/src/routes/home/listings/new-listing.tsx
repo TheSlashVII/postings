@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react'
 import type { JobPost } from '#/lib/types'
 import { api } from '#/lib/axios'
 import { useMutation } from '@tanstack/react-query'
+import { useForm } from '@tanstack/react-form'
+import z from 'zod'
+import { Axios, AxiosError } from 'axios'
 
 export const Route = createFileRoute('/home/listings/new-listing')({
   component: RouteComponent,
@@ -13,44 +16,65 @@ export const Route = createFileRoute('/home/listings/new-listing')({
     return employerStatus.data
   },
   onError() {
-    throw redirect({ from: "/home/listings/new-listing", to: "/auth/candidates/login" })
+    throw redirect({ from: "/home/listings/new-listing", to: "/auth/login" })
   }
 })
 
-export function JobPostForm({ postData = null, onChange, onSubmit, isNewPost, submitStatus, toastMessage }: { postData: JobPost | null, onChange: Function | null, onSubmit: Function, isNewPost: boolean, submitStatus: string, toastMessage: string | null }) {
+// export const jbf = useForm({})
+export function JobPostForm({ postData = null, onChange, onSubmit, isNewPost, submitStatus, toastMessage }: { postData: JobPost | null, onChange: Function, onSubmit: Function, isNewPost: boolean, submitStatus: string, toastMessage: string | null }) {
+  const jobFormSchema = z.object({
+    title: z.string().nonempty("Title is required"),
+    description: z.string().nonempty("A description is required"),
+    experience_required: z.string().regex(/^[0-9]{1,2}$/, "Invalid values")
+  })
+  const jobForm = useForm({
+    defaultValues: {
+      title: postData ? postData.title : "",
+      description: postData ? postData.description : "",
+      experience_required: String(postData ? postData.experience_required : 0)
+    },
+    onSubmit: function ({ value }) {
+      // onChange(value) // the value change function passed as parameter
+      onSubmit(undefined, value) // the submit function passed as a parameter
+    },
+    validators: {
+      onSubmit: jobFormSchema,
+      onBlur: jobFormSchema
+    }
+
+
+
+  })
 
   return (
-    <form onSubmit={e => onSubmit(e)} className='flex flex-col  justify-between rounded-lg min-w-full grow bg-white p-5'>
+    <form onSubmit={e => { e.preventDefault(); jobForm.handleSubmit() }} className='flex flex-col  justify-between rounded-lg min-w-full grow bg-white p-5 border-b-3 border-b-(--main-accent)'>
       {/* main form */}
-      <div className='flex flex-col md:flex-row gap-10 justify-between rounded-lg min-w-full grow'>
+      <div className='flex flex-col  md:flex-row gap-10 justify-between rounded-lg min-w-full grow'>
         {/* Titles, experience etc */}
         <div className='flex flex-col gap-3 w-full'>
-          <div className='flex flex-col gap-2'>
-            <label htmlFor='post_title' className='text-sm'>Title</label>
-            {onChange ?
-              <input value={postData?.title} onChange={e => onChange({ ...postData, title: e.target.value })} id="post_title" className='border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' placeholder='Something interesting' />
-              :
-              <input value={postData?.title} id="post_title" className='border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' placeholder='Something interesting' />
-            }
-          </div>
-          <div className='flex flex-col gap-2'>
-            <label htmlFor='experience' className='text-sm'>Years of experience required</label>
-            {onChange ?
-              <input value={postData?.experience_required} onChange={e => onChange({ ...postData, experience_required: String(e.target.value) })} id="experience" type='number' className='border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' placeholder='5 years' />
-              :
-              <input value={postData?.experience_required} id="experience" type='number' className='border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' placeholder='5 years' />
-            }
-          </div>
+          <jobForm.Field name='title' children={(field) => (
+            <div className='flex flex-col gap-2'>
+              <label htmlFor={field.name} className='text-sm'>Title</label>
+              <input value={field.state.value} onChange={e => field.handleChange(e.target.value)} onBlur={field.handleBlur} id={field.name} className='border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' placeholder='Something interesting' />
+              {field.state.meta.errors.length > 0 && field.state.meta.isTouched && <span className='inline text-red-800'>{field.state.meta.errors[0]?.message}</span>}
+            </div>
+          )} />
+          <jobForm.Field name="experience_required" children={(field) => (
+            <div className='flex flex-col gap-2'>
+              <label htmlFor={field.name} className='text-sm'>Years of experience required</label>
+              <input value={field.state.value} onChange={e => field.handleChange(String(e.target.value))} id={field.name} onBlur={field.handleBlur} type='number' className='border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' placeholder='5 years' />
+              {field.state.meta.errors.length > 0 && field.state.meta.isTouched && <span className='inline text-red-800'>{field.state.meta.errors[0]?.message}</span>}
+            </div>
+          )} />
         </div>
         {/* Description */}
-        <div className='flex gap-2 flex-col w-full pb-4'>
-          <label className='text-sm'>Description </label>
-          {onChange ?
-            <textarea value={postData?.description} onChange={e => onChange({ ...postData, description: e.target.value, })} placeholder='Describe the full details of the post' className='resize-none grow border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' />
-            :
-            <textarea value={postData?.description} placeholder='Describe the full details of the post' className='resize-none grow border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' />
-          }
-        </div>
+        <jobForm.Field name='description' children={(field) => (
+          <div className='flex gap-2 flex-col w-full pb-4'>
+            <label htmlFor={field.name} className='text-sm'>Description </label>
+            <textarea id={field.name} value={field.state.value} onBlur={field.handleBlur} onChange={e => field.handleChange(e.target.value)} placeholder='Describe the full details of the post' className='resize-none grow border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' />
+            {field.state.meta.errors.length > 0 && field.state.meta.isTouched && <span className='inline text-red-800'>{field.state.meta.errors[0]?.message}</span>}
+          </div>
+        )} />
 
       </div>
       {/* Bottom buttons */}
@@ -58,7 +82,10 @@ export function JobPostForm({ postData = null, onChange, onSubmit, isNewPost, su
         {/* <button className='hidden'>Preview</button>  */}
 
         <p className='text-sm'>{toastMessage}</p>
-        <button type='submit' className={submitStatus == "pending" ? 'self-end bg-(--secondary-colour)/80 text-white/90 py-2 px-8 rounded-sm font-bold text-sm' : 'hover:bg-(--secondary-colour)/70 hover:cursor-pointer transition-colors self-end bg-(--secondary-colour) text-white py-2 px-8 rounded-sm font-bold text-sm'}>{!isNewPost ? "Save" : "Post"}</button>
+        <div className='flex gap-2 flex-col md:flex-row'>
+          <Link to='/home/listings' className='border border-(--secondary-colour) hover:bg-gray-200 hover:cursor-pointer transition-colors self-end  text-(--secondary-colour) py-2 px-8 rounded-sm font-bold text-sm' >Back</Link>
+          <button type='submit' disabled={submitStatus == "pending"} className={submitStatus == "pending" ? 'self-end bg-(--secondary-colour)/80 text-white/90 py-2 px-8 rounded-sm font-bold text-sm' : 'hover:bg-(--secondary-colour)/70 hover:cursor-pointer transition-colors self-end bg-(--secondary-colour) text-white py-2 px-8 rounded-sm font-bold text-sm'}>{!isNewPost ? "Save" : "Post"}</button>
+        </div>
       </div>
     </form>
   )
@@ -82,21 +109,25 @@ function RouteComponent() {
     mutationFn: async function (newListing: JobPost) {
       return api.post<{ message: string }>("/job/new", newListing)
     },
-    onSettled(data, error: any) {
-      if (error) {
+    onError(error?: AxiosError) {
+      // @ts-ignore
+      if (error && error.response?.data.message) {
         setToastMessage(error.message)
-
       } else {
-        setToastMessage(data?.data.message!)
+        setToastMessage("Something went wrong")
       }
     },
     onSuccess() {
-      navigate({ to: "/home/listings" })
+      setToastMessage("Post saved successfully")
+      // navigate({ to: "/home/listings" })
     }
   })
-  const handleSubmit = function (e: any) {
-    e.preventDefault()
-    sendData.mutate(formData)
+  const handleSubmit = function (e: any = undefined, data: JobPost) {
+    if (e) {
+      e.preventDefault()
+    }
+    console.log(data)
+    sendData.mutate(data)
     // console.log(formData)
   }
   function Navbar() {

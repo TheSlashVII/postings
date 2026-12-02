@@ -99,4 +99,27 @@ export class JobService {
     // return companyOffers
 
   }
+  async deleteOffer(token: string, jobId: string) {
+    const userInfo = this.tokenHelper(token)
+    let requestedUser = await this.userRepository.findOneBy({ id: userInfo.sub })
+    const requestedOffer = await this.jobRepository.findOneBy({ id: jobId })
+    if (!requestedUser) { throw new Error("User not found", { cause: "user not found" }) }
+    if (!requestedOffer) {
+      throw new Error("Job offer not found", { cause: "job offer not found" })
+    }
+    this.datasource.manager.transaction(async transactionManager => {
+      // check if the user attempting to delete an offer is from the company that owns the offer
+      const doesUserBelongToCompany = await transactionManager.getRepository(User).createQueryBuilder("user").innerJoinAndSelect("user.company", "company").where("user.id_company = :id_company", { id_company: requestedOffer.id_company }).getExists()
+      if (!doesUserBelongToCompany) {
+        throw new Error("You are not authorized to perform this operation", { cause: "unauthorized operation" })
+      }
+      try {
+        await transactionManager.getRepository(JobPost).createQueryBuilder("jobPost").delete().from(JobPost).where("id = :id", { id: requestedOffer.id }).execute()
+        return { message: "Offer deleted successfully" }
+      } catch (error) {
+        throw new Error("Something went wrong while deleting the entry", { cause: "Deleting issue" })
+      }
+    })
+
+  }
 }

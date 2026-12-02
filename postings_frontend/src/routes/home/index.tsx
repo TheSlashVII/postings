@@ -1,6 +1,6 @@
 import { api } from '#/lib/axios'
 import { logout, verifySession } from '#/lib/sharedFunctions'
-import { createFileRoute, useNavigate, redirect } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, redirect, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 export const Route = createFileRoute('/home/')({
@@ -9,12 +9,13 @@ export const Route = createFileRoute('/home/')({
     try {
       let session = await verifySession()
       if (!session.data.isSessionValid) {
-        throw redirect({ from: "/home/", to: "/auth/candidates/login" })
+        throw redirect({ from: "/home/", to: "/auth/login" })
       }
     } catch (error) {
-      throw redirect({ from: "/home/", to: "/auth/candidates/login" })
+      throw redirect({ from: "/home/", to: "/auth/login" })
     }
     let { data } = await api.get<{ isEmployerSet: boolean }>("/user/account/get_employer_status")
+    return { isEmployerSet: data.isEmployerSet }
     let employerStatusToString = data.isEmployerSet ? "1" : "0"
     sessionStorage.setItem("isEmployerSet", employerStatusToString)
   }
@@ -28,7 +29,7 @@ function RouteComponent() {
       <div className='flex flex-col justify-start w-fit text-xs md:text-sm'>
         <button className='w-fit hover:cursor-pointer hover:text-black/60' onClick={() => setAccountType(AccountType.CANDIDATE)} >Switch to candidate account</button>
         <button className='w-fit hover:cursor-pointer hover:text-black/60'>Account</button>
-        <button onClick={() => logout(navigate({ to: "/auth/candidates/login" }))} className='w-fit hover:cursor-pointer hover:text-black/60'>Log out</button>
+        <button onClick={() => logout(navigate({ to: "/auth/login" }))} className='w-fit hover:cursor-pointer hover:text-black/60'>Log out</button>
       </div>
     </div>)
   }
@@ -49,7 +50,7 @@ function RouteComponent() {
         <button className='w-fit hover:cursor-pointer hover:text-black/60 transition-colors' onClick={() => switchAccountType(AccountType.EMPLOYER)}>Switch to Employer account</button>
         <button className='w-fit hover:cursor-pointer hover:text-black/60 transition-colors'>Track your applications</button>
         <button className='w-fit hover:cursor-pointer hover:text-black/60 transition-colors'>Account</button>
-        <button onClick={() => logout(navigate({ to: "/auth/candidates/login" }))} className='w-fit hover:cursor-pointer hover:text-black/60 transition-colors'>Log out</button>
+        <button onClick={() => logout(navigate({ to: "/auth/login" }))} className='w-fit hover:cursor-pointer hover:text-black/60 transition-colors'>Log out</button>
       </div>
     </div>)
   }
@@ -57,7 +58,7 @@ function RouteComponent() {
     return (<div key={key} className='bg-white px-8 py-5  h-fit w-fit md:w-full  border-b-3 border-b-(--main-accent) rounded-lg flex flex-col gap-3'>
       <p className='font-medium md:text-lg'>Search for new openings</p>
       <div className='flex flex-col text-xs md:text-sm'>
-        <button className='w-fit hover:cursor-pointer hover:text-black/60 transition-colors'>Newest listings</button>
+        <Link to='/job-search' className='w-fit hover:cursor-pointer hover:text-black/60 transition-colors'>Newest listings</Link>
         <button className='w-fit hover:cursor-pointer hover:text-black/60 transition-colors'>Start a new search</button>
       </div>
     </div>)
@@ -74,9 +75,9 @@ function RouteComponent() {
     EMPLOYER,
     CANDIDATE
   }
+  const isEmployerSet = Route.useLoaderData().isEmployerSet
   const [accountType, setAccountType] = useState(() => {
-    // we can check the boolean value directly because it will always be either a "0" or a "1"
-    if (sessionStorage.getItem("isEmployerSet") && Boolean(Number(sessionStorage.getItem("isEmployerSet")))) {
+    if (isEmployerSet) {
       return AccountType.EMPLOYER
     }
     return AccountType.CANDIDATE // the default value for every user that does not have the employer account setup
@@ -88,7 +89,6 @@ function RouteComponent() {
       return
     }
     if (accountType == AccountType.EMPLOYER && !accountEmployerStatus.data.isEmployerSet) {
-      console.log("it has went here")
       navigate({ to: "/company/setup-company" })
       return
     }

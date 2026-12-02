@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, Headers, InternalServerErrorException, Post, Body, UnauthorizedException, Delete, Param, Patch } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Headers, InternalServerErrorException, Post, Body, UnauthorizedException, Delete, Param, Patch, ForbiddenException, HttpCode } from '@nestjs/common';
 import { JobService } from './job.service.js';
 import type { JobPostDto } from './dto/JobPost.js';
 import z from 'zod';
@@ -15,7 +15,7 @@ export class JobController {
 
     } catch (error: any) {
       if (error.cause == "user not found") {
-        throw new UnauthorizedException("Incorrect credentials or user not found")
+        throw new ForbiddenException("Incorrect credentials or user not found")
 
       } else if (error.cause == "inserting error") {
         throw new InternalServerErrorException("Inserting error")
@@ -26,16 +26,18 @@ export class JobController {
 
     }
   }
-  @Get("offers")
+  @Post("offers")
+  @HttpCode(200)
+  // @Get("offers")
   async getJobOffers(@Headers("Authorization") token: string, @Body() pageConfig?: { pageNumber: number, pageSize: number }) {
     try {
-      if (pageConfig != null) {
-        return await this.jobService.retrieveCompanyOffers(token, pageConfig.pageNumber)
+      if (pageConfig) {
+        return await this.jobService.retrieveCompanyOffers(token, pageConfig.pageNumber, pageConfig.pageSize)
       }
       return await this.jobService.retrieveCompanyOffers(token)
     } catch (error: any) {
       if (error.cause == "user not found") {
-        throw new UnauthorizedException("Incorrect credentials or user not found")
+        throw new ForbiddenException("Incorrect credentials or user not found")
       }
       throw new InternalServerErrorException("Something went wrong", { cause: error })
     }
@@ -46,7 +48,7 @@ export class JobController {
       return await this.jobService.retrieveJobOffer(token, id)
     } catch (error: any) {
       if (error.cause == "user not found") {
-        throw new UnauthorizedException("Invalid credentials or user not found")
+        throw new ForbiddenException("Invalid credentials or user not found")
 
       }
       throw new InternalServerErrorException("Soomething went wrong")
@@ -59,15 +61,25 @@ export class JobController {
       return await this.jobService.updateOffer(token, id, jobPost)
     } catch (error: any) {
 
-      throw new InternalServerErrorException("Soomething went wrong")
+      throw new InternalServerErrorException("Something went wrong")
     }
 
   }
 
   @Delete("offer/:id")
   async deleteJobOffer(@Headers("Authorization") token: string, @Param("id", { schema: z.coerce.string() }) id: string) {
-    return id;
-
+    try {
+      return await this.jobService.deleteOffer(token, id)
+    } catch (error: any) {
+      if (error.cause == "user not found") {
+        throw new ForbiddenException("Invalid credentials or user not found")
+      } else if (error.cause == "job offer not found") {
+        throw new BadRequestException("Invalid values or offer not found")
+      } else if (error.cause == "unauthorized operation") {
+        throw new UnauthorizedException(error.message ?? "You are not authorized to perform this operation")
+      }
+      throw new InternalServerErrorException(error.message ?? "Something went wrong")
+    }
   }
 
 }

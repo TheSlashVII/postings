@@ -11,9 +11,9 @@ export const Route = createFileRoute('/home/listings/')({
     try {
       await verifySession()
     } catch (error) {
-      throw redirect({ from: "/home/listings/", to: "/auth/candidates/login" })
+      throw redirect({ from: "/home/listings/", to: "/auth/login" })
     }
-    let listings = await api.get<{ offers: JobPost[], page: number, totalPageCount: number }>("/job/offers")
+    let listings = await api.post<{ offers: JobPost[], page: number, totalPageCount: number }>("/job/offers")
     /*
     if (listings.status == 200) {
       sessionStorage.setItem("job_offers", JSON.stringify(listings.data))
@@ -27,16 +27,6 @@ export const Route = createFileRoute('/home/listings/')({
 export function ListingCardCandidate({ listingData }: { listingData: JobPost }) {
 
   let formattedDate = new Date(listingData.created_date?.toString()!)
-  // let navigate = useNavigate({})
-  const deletePost = useMutation({
-    mutationFn: async function (id: string) {
-      return api.delete(`/job/offer/${id}`)
-    },
-    onSuccess() {
-      // throw redirect({ from: "/home/listings/", to: "/home/listings" })
-      throw redirect({ to: "/home/listings" })
-    }
-  })
   return (
     <div key={listingData.id} className='h-fit border rounded p-2'>
       <p className='text-sm font-bold'>{listingData.title}</p>
@@ -118,7 +108,17 @@ export function TitleSection({ sectionName }: { sectionName: string }) {
 function RouteComponent() {
   const navigate = useNavigate({ from: "/home/listings/" })
   const [pageName, setPageName] = useState<string>("Listings")
-  const jobOffersRetrieved: JobPost[] = Route.useLoaderData().offers
+  const [jobOffersRetrieved, setJobOffers] = useState<JobPost[]>(Route.useLoaderData().offers)
+  const fetchOffers = useMutation({
+    mutationFn: async () => {
+      let { data } = await api.post<{ offers: JobPost[], page: number, totalPageCount: number }>("/job/offers")
+      return data;
+    },
+    onSuccess: function (data) {
+      setJobOffers(data.offers)
+
+    }
+  })
   function Navbar() {
     return (
       <nav className='flex gap-2 justify-end text-xs'>
