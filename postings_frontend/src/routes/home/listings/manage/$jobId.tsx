@@ -35,14 +35,15 @@ function RouteComponent() {
       description: jobPostData.description,
       experience_required: String(jobPostData.experience_required),
       title: jobPostData.title,
+      post_status: jobPostData.post_status,
       company_name: companySavedData.name ?? ""
-    }
+    } as JobPost
     return defaultForm
   })
   const [pageName, setPageName] = useState("Manage listing")
   const sendData = useMutation({
-    mutationFn: async function (newListing: JobPost) {
-      return api.post<{ message: string }>("/job/new", newListing)
+    mutationFn: async function (updatedListing: JobPost) {
+      return api.patch<{ message: string }>(`/job/offer/${jobPostData.id}`, updatedListing)
     },
     onSettled(data, error: any) {
       if (error) {
@@ -56,11 +57,11 @@ function RouteComponent() {
       navigate({ to: "/home/listings" })
     }
   })
-  const handleSubmit = function (e: any = undefined) {
+  const handleSubmit = function (e: any = undefined, data: JobPost) {
     if (e) {
       e.preventDefault()
     }
-    sendData.mutate(formData)
+    sendData.mutate(data)
     // console.log(formData)
   }
   function Navbar() {

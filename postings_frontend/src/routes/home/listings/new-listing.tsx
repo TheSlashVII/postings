@@ -25,17 +25,19 @@ export function JobPostForm({ postData = null, onChange, onSubmit, isNewPost, su
   const jobFormSchema = z.object({
     title: z.string().nonempty("Title is required"),
     description: z.string().nonempty("A description is required"),
+    post_status: z.string(),
     experience_required: z.string().regex(/^[0-9]{1,2}$/, "Invalid values")
   })
   const jobForm = useForm({
     defaultValues: {
       title: postData ? postData.title : "",
       description: postData ? postData.description : "",
-      experience_required: String(postData ? postData.experience_required : 0)
+      experience_required: String(postData ? postData.experience_required : 0),
+      post_status: postData && postData.post_status ? postData.post_status : "Open"
     },
     onSubmit: function ({ value }) {
       // onChange(value) // the value change function passed as parameter
-      onSubmit(undefined, value) // the submit function passed as a parameter
+      onSubmit(undefined, value) // the submit function passed as a parameter. fn parameters -> fn(event, data)
     },
     validators: {
       onSubmit: jobFormSchema,
@@ -64,6 +66,24 @@ export function JobPostForm({ postData = null, onChange, onSubmit, isNewPost, su
               <label htmlFor={field.name} className='text-sm'>Years of experience required</label>
               <input value={field.state.value} onChange={e => field.handleChange(String(e.target.value))} id={field.name} onBlur={field.handleBlur} type='number' className='border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' placeholder='5 years' />
               {field.state.meta.errors.length > 0 && field.state.meta.isTouched && <span className='inline text-red-800'>{field.state.meta.errors[0]?.message}</span>}
+            </div>
+          )} />
+          <jobForm.Field name='post_status' children={(field) => (
+            <div className='flex flex-col gap-2'>
+              <label htmlFor={field.name}>Post status</label>
+              <select value={field.state.value} onChange={e => field.handleChange(e.target.value)} className='border-(--main-accent) border px-2 py-1 rounded outline-0 text-sm w-full bg-(--input-accent)' id={field.name} onBlur={field.handleBlur}>
+                {field.state.value == "Open" ?
+                  <>
+                    <option value="Open" className='rounded'>Open</option>
+                    <option value="Closed" className='rounded'>Closed</option>
+                  </>
+                  :
+                  <>
+                    <option value="Closed" className='rounded'>Closed</option>
+                    <option value="Open" className='rounded'>Open</option>
+                  </>
+                }
+              </select>
             </div>
           )} />
         </div>
@@ -99,9 +119,10 @@ function RouteComponent() {
     let defaultForm = {
       description: "",
       experience_required: "0",
+      post_status: "Open",
       title: "",
       company_name: companySavedData.name ?? ""
-    }
+    } as JobPost
     return defaultForm
   })
   const [pageName, setPageName] = useState("Create listing")

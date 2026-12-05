@@ -60,7 +60,7 @@ export function ListingCard({ listingData, triggerRefetchFn }: { listingData: Jo
       <p className='text-[0.6rem]'>Status: <span className='font-semibold'>{listingData.post_status}</span> </p>
       <p className='text-[0.6rem]'>{`Date created: ${formattedDate.toLocaleString().split(', ')[0]}`}</p>
       <div className='flex gap-2 w-full mt-1'>
-        <button onClick={e => deletePost.mutate(listingData.id!)} className='hover:cursor-pointer rounded border-2  border-(--secondary-colour) hover:bg-gray-100 transition-colors font-semibold text-sm text-(--secondary-colour) px-4 py-1'>Delete</button>
+        <button onClick={() => deletePost.mutate(listingData.id!)} className='hover:cursor-pointer rounded border-2  border-(--secondary-colour) hover:bg-gray-100 transition-colors font-semibold text-sm text-(--secondary-colour) px-4 py-1'>Delete</button>
         <Link to={manageUrl} className='rounded bg-(--secondary-colour) font-semibold text-white text-sm px-4 py-1 hover:bg-(--secondary-colour)/70 hover:cursor-pointer transition-colors'>Manage</Link>
       </div>
     </div>

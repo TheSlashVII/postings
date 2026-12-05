@@ -4,5 +4,6 @@ export type JobPostDto = {
   description: string
   sector?: string[]
   id_company?: string
+  post_status?: string
 
 }

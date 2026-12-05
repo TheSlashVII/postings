@@ -27,7 +27,8 @@ export class JobService {
       description: jobPost.description.trim(),
       title: jobPost.title,
       experience_required: Number(jobPost.experience_required),
-      id_company: requestedUser.id_company
+      id_company: requestedUser.id_company,
+      post_status: jobPost.post_status
     })
     try {
       this.jobRepository.save(newPost)
@@ -65,6 +66,9 @@ export class JobService {
       requestedOffer.description = jobPost.description
       requestedOffer.title = jobPost.title
       requestedOffer.experience_required = Number(jobPost.experience_required)
+      if (jobPost.post_status) {
+        requestedOffer.post_status = jobPost.post_status
+      }
       this.jobRepository.save(requestedOffer)
     } catch (error) {
       throw new Error("Something went wrong")
