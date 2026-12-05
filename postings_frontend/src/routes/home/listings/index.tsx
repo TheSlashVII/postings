@@ -1,9 +1,9 @@
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
 import type { JobPost } from '#/lib/types.ts'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { verifySession } from '#/lib/sharedFunctions'
 import { api } from '#/lib/axios'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 
 export const Route = createFileRoute('/home/listings/')({
   component: RouteComponent,
@@ -13,13 +13,13 @@ export const Route = createFileRoute('/home/listings/')({
     } catch (error) {
       throw redirect({ from: "/home/listings/", to: "/auth/login" })
     }
-    let listings = await api.post<{ offers: JobPost[], page: number, totalPageCount: number }>("/job/offers")
+    // let listings = await api.post<{ offers: JobPost[], page: number, totalPageCount: number }>("/job/offers")
     /*
     if (listings.status == 200) {
       sessionStorage.setItem("job_offers", JSON.stringify(listings.data))
     }
     */
-    return listings.data
+    // return listings.data
   }
 })
 
@@ -37,7 +37,7 @@ export function ListingCardCandidate({ listingData }: { listingData: JobPost }) 
   )
 }
 
-export function ListingCard({ listingData }: { listingData: JobPost }) {
+export function ListingCard({ listingData, triggerRefetchFn }: { listingData: JobPost, triggerRefetchFn?: Function }) {
   let formattedDate = new Date(listingData.created_date?.toString()!)
   // let navigate = useNavigate({})
   const deletePost = useMutation({
@@ -46,7 +46,10 @@ export function ListingCard({ listingData }: { listingData: JobPost }) {
     },
     onSuccess() {
       // throw redirect({ from: "/home/listings/", to: "/home/listings" })
-      throw redirect({ to: "/home/listings" })
+      // throw redirect({ to: "/home/listings" })
+      if (triggerRefetchFn) {
+        triggerRefetchFn()
+      }
     }
   })
   const manageUrl = `/home/listings/manage/${listingData.id}`
@@ -57,7 +60,7 @@ export function ListingCard({ listingData }: { listingData: JobPost }) {
       <p className='text-[0.6rem]'>Status: <span className='font-semibold'>{listingData.post_status}</span> </p>
       <p className='text-[0.6rem]'>{`Date created: ${formattedDate.toLocaleString().split(', ')[0]}`}</p>
       <div className='flex gap-2 w-full mt-1'>
-        <button onClick={e => deletePost.mutate(listingData.id!)} className='rounded border-2  border-(--secondary-colour) hover:bg-gray-100 transition-colors font-semibold text-sm text-(--secondary-colour) px-4 py-1'>Delete</button>
+        <button onClick={e => deletePost.mutate(listingData.id!)} className='hover:cursor-pointer rounded border-2  border-(--secondary-colour) hover:bg-gray-100 transition-colors font-semibold text-sm text-(--secondary-colour) px-4 py-1'>Delete</button>
         <Link to={manageUrl} className='rounded bg-(--secondary-colour) font-semibold text-white text-sm px-4 py-1 hover:bg-(--secondary-colour)/70 hover:cursor-pointer transition-colors'>Manage</Link>
       </div>
     </div>
@@ -66,22 +69,39 @@ export function ListingCard({ listingData }: { listingData: JobPost }) {
 
 }
 // this component requires a route that retrieves the offers with this structure: {page:number, totalPageCount: number, offers:JobPost[]}
-export function ListingsGrid({ jobOffers, accountType }: { jobOffers: JobPost[], accountType: "employer" | "candidate" }) {
-
+export function ListingsGrid({ accountType, }: { accountType: "employer" | "candidate" }) {
+  const [localJobOffers, setLocalJobOffers] = useState<JobPost[]>([])
+  const [localJobOfferPageInfo, setLocalJobOfferPageInfo] = useState<{ page: number, totalPageCount: number }>({ page: 0, totalPageCount: 0 })
+  const initialOffersFetch = useQuery({
+    queryKey: ["offers"],
+    queryFn: async function () {
+      const { data } = await api.post<{ offers: JobPost[], page: number, totalPageCount: number }>("/job/offers")
+      return data
+    },
+    refetchOnMount: true,
+    refetchOnReconnect: true
+  })
+  useEffect(() => {
+    if (initialOffersFetch.data) {
+      setLocalJobOfferPageInfo({ page: initialOffersFetch.data.page, totalPageCount: initialOffersFetch.data.totalPageCount })
+      setLocalJobOffers(initialOffersFetch.data.offers)
+    }
+  }, [initialOffersFetch.data])
   return (
     <div className='bg-white px-5 py-3 gap-2 flex flex-col justify-between grow w-full rounded border-b-3 border-b-(--main-accent)'>
       {accountType == "employer" ?
-        <p className='shrink'>{jobOffers.length > 0 ? "Available Listings" : ""}</p>
+        <p className='shrink'>{localJobOffers.length > 0 ? "Available Listings" : ""}</p>
         :
-        <p className='shrink'>{jobOffers.length > 0 ? "Applied positions" : ""}</p>}
+        <p className='shrink'>{localJobOffers.length > 0 ? "Applied positions" : ""}</p>
+      }
 
-      {jobOffers.length > 0 ?
+      {initialOffersFetch.data && initialOffersFetch.data.offers.length > 0 ?
         <div className='grid grid-cols-1 md:grid-cols-2 md:grid-rows-6 lg:grid-cols-4 lg:grid-rows-3 w-full gap-2 grow'>
           {
             accountType == "employer" ?
-              jobOffers.map(item => ListingCard({ listingData: item }))
+              localJobOffers.map(item => (<ListingCard key={item.id ?? crypto.randomUUID()} triggerRefetchFn={initialOffersFetch.refetch} listingData={item} />))
               :
-              jobOffers.map(item => ListingCardCandidate({ listingData: item }))
+              localJobOffers.map(item => (<ListingCardCandidate key={item.id ?? crypto.randomUUID()} listingData={item} />))
           }
         </div>
         :
@@ -89,7 +109,7 @@ export function ListingsGrid({ jobOffers, accountType }: { jobOffers: JobPost[],
           <p>No job offers available</p>
         </div>
       }
-      <div className='shrink'>Page {`${Route.useLoaderData().page + 1} of ${Route.useLoaderData().totalPageCount + 1}`}</div>
+      <div className='shrink'>Page {`${++localJobOfferPageInfo.page} of ${localJobOfferPageInfo.totalPageCount == 0 ? 1 : localJobOfferPageInfo.totalPageCount}`}</div>
 
 
     </div>
@@ -108,17 +128,26 @@ export function TitleSection({ sectionName }: { sectionName: string }) {
 function RouteComponent() {
   const navigate = useNavigate({ from: "/home/listings/" })
   const [pageName, setPageName] = useState<string>("Listings")
-  const [jobOffersRetrieved, setJobOffers] = useState<JobPost[]>(Route.useLoaderData().offers)
-  const fetchOffers = useMutation({
-    mutationFn: async () => {
-      let { data } = await api.post<{ offers: JobPost[], page: number, totalPageCount: number }>("/job/offers")
-      return data;
-    },
-    onSuccess: function (data) {
-      setJobOffers(data.offers)
-
+  const [jobOfferPageInfo, setJobOfferPageInfo] = useState<{ page: number, totalPageCount: number }>({ page: 0, totalPageCount: 0 })
+  const [jobOffersRetrieved, setJobOffers] = useState<JobPost[]>([])
+  /*
+  const initialOffersFetch = useQuery({
+    queryKey: ["offers"],
+    queryFn: async function () {
+      const { data } = await api.post<{ offers: JobPost[], page: number, totalPageCount: number }>("/job/offers")
+      return data
     }
   })
+  */
+
+  /*
+  useEffect(() => {
+    if (initialOffersFetch.isSuccess) {
+      setJobOfferPageInfo({ page: initialOffersFetch.data.page, totalPageCount: initialOffersFetch.data.totalPageCount })
+      setJobOffers(initialOffersFetch.data.offers)
+    }
+  }, [initialOffersFetch.status])
+  */
   function Navbar() {
     return (
       <nav className='flex gap-2 justify-end text-xs'>
@@ -138,11 +167,11 @@ function RouteComponent() {
         <div className='flex gap-3'>
           <p className='font-medium'>Filters</p>
           <div className='text-xs flex gap-1 items-center'>
-            <p className=' grow'>From</p>
+            <label className=' grow'>From</label>
             <input type='date' className=' shrink-2 bg-(--input-accent) border rounded outline-0 py-0.5 px-2' />
           </div>
           <div className='flex gap-1 text-xs items-center'>
-            <p>to</p>
+            <label>to</label>
             <input type='date' className=' shrink-2 bg-(--input-accent) border rounded outline-0  py-0.5 px-2' />
           </div>
         </div>
@@ -161,7 +190,7 @@ function RouteComponent() {
             <Navbar />
             <SearchBar />
           </div>
-          <ListingsGrid accountType='employer' jobOffers={jobOffersRetrieved} />
+          <ListingsGrid accountType='employer' />
 
         </main>
       </div>

@@ -122,6 +122,12 @@ function RouteComponent() {
       // navigate({ to: "/home/listings" })
     }
   })
+  useEffect(() => {
+    if (sendData.status == "pending") {
+      setToastMessage(null)
+    }
+
+  }, [sendData.status])
   const handleSubmit = function (e: any = undefined, data: JobPost) {
     if (e) {
       e.preventDefault()
