@@ -75,6 +75,33 @@ export class JobService {
     }
   }
 
+  async retrieveOffers(token: string, pageNumber: number = 0, pageSize: number = 12) {
+    let userInfo = this.tokenHelper(token) // translate the token to make it readable
+    let requestedUser = await this.userRepository.findOneBy({ id: userInfo.sub })
+    if (!requestedUser) {
+      throw new Error("User not found", { cause: "user not found" })
+    }
+    // search for pagination
+    // let companyOffers = await this.jobRepository.find({ where: { id_company: requestedUser.id_company }, }) // old request
+    // let companyOffers = await this.datasource.manager.createQueryBuilder("job_post").skip(pageNumber).take(pageSize).getMany()
+    // let companyOffers = await this.jobRepository.createQueryBuilder().skip(pageNumber).take(pageSize).getMany()
+    try {
+      let d = await this.datasource.manager.transaction(async transactionManager => {
+        let totalItems = await transactionManager.createQueryBuilder(JobPost, "jobPost").leftJoinAndSelect("jobPost.company", "company").where("jobPost.post_status = :status", { status: "Open" }).getCount()
+        // retrieval query
+        let offers = await transactionManager.createQueryBuilder(JobPost, "jobPost").leftJoinAndSelect("jobPost.company", "company").where("jobPost.post_status = :status", { status: "Open" }).orderBy("jobPost.created_date", "ASC").skip(pageNumber * pageSize).take(pageSize).getMany()
+        return { offers: offers, totalPageCount: Math.round(totalItems / pageSize), totalItems: totalItems }
+      })
+      // console.log(d)
+      return { offers: d.offers, page: pageNumber, totalPageCount: d.totalPageCount, totalItems: d.totalItems }
+    } catch (error) {
+      console.log(error)
+      throw new Error("Transaction error", { cause: "transaction error" })
+    }
+
+    // return companyOffers
+
+  }
   async retrieveCompanyOffers(token: string, pageNumber: number = 0, pageSize: number = 12) {
     let userInfo = this.tokenHelper(token) // translate the token to make it readable
     let requestedUser = await this.userRepository.findOneBy({ id: userInfo.sub })

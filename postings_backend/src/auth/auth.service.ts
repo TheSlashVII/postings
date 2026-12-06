@@ -42,12 +42,12 @@ export class AuthService {
     if (user) {
       if (await this.passwordHasher.verify(password, user.password)) {
         // const t = await this.tokenService.issue(user.id)
-        const t2 = await this.jwtService.signAsync({ sub: user.id, email: user.email, iss: "http://postings.net", aud: "full-app" }, {
+        const t = await this.jwtService.signAsync({ sub: user.id, email: user.email, iss: "http://postings.net", aud: "full-app" }, {
           secret: process.env.JWT_SECRET,
           expiresIn: 3600 * 2,
 
         })
-        return { accessToken: t2 };
+        return { accessToken: t };
       } else {
         throw new Error("Incorrect user or password", { cause: "incorrect_credentials" })
       }

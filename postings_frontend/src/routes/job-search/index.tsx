@@ -1,9 +1,11 @@
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TitleSection } from '../home/listings'
 import type { JobPost, Company } from '#/lib/types'
 import { verifySession } from '#/lib/sharedFunctions'
 import { api } from '#/lib/axios'
+import { useQuery } from '@tanstack/react-query'
+import { ne } from 'zod/locales'
 
 export const Route = createFileRoute('/job-search/')({
   component: RouteComponent,
@@ -13,17 +15,61 @@ export const Route = createFileRoute('/job-search/')({
     } catch (error) {
       throw redirect({ from: "/job-search/", to: "/auth/login" })
     }
-    const parameters: { pageSize: number, pageNumber: number } = { pageSize: 4, pageNumber: 1 }
-    const { data } = await api.post<{ offers: JobPost[], page: number, totalPageCount: number }>("/job/offers", parameters)
-    return { jobOffers: data }
-  }
+
+    const parameters: { pageSize: number, pageNumber: number } = { pageSize: 4, pageNumber: 0 }
+    const { data } = await api.post<{ offers: JobPost[], page: number, totalPageCount: number, totalItems: number }>("/job/search/offers", parameters)
+    return data
+
+  },
+  shouldReload: true,
+  gcTime: 0,
+  preloadStaleTime: 0,
+  preloadGcTime: 0,
 })
 
 function RouteComponent() {
+  const [qrPageNumber, setQueryPageNumber] = useState(Route.useLoaderData().page)
+  const jobOfferListQuery = useQuery({
+    queryKey: ["offerList"],
+    queryFn: async function () {
+      const parameters: { pageSize: number, pageNumber: number } = { pageSize: 4, pageNumber: qrPageNumber }
+      const { data } = await api.post<{ offers: JobPost[], page: number, totalPageCount: number, totalItems: number }>("/job/search/offers", parameters)
+      return data
+    },
+    refetchOnMount: true,
+    refetchOnReconnect: true,
+    enabled: false
+  })
   const [pageName, setPageName] = useState("Job Search")
-  const [jobOfferList, setJobOfferList] = useState(Route.useLoaderData().jobOffers.offers)
-  const jobOfferPageInfo = { page: Route.useLoaderData().jobOffers.page, totalPageCount: Route.useLoaderData().jobOffers.totalPageCount }
-  const [focusedOffer, setFocusedOffer] = useState(jobOfferList[0])
+  const [jobOfferList, setJobOfferList] = useState<JobPost[] | null>(Route.useLoaderData().offers)
+  const [jobOfferPageInfo, setJobOfferPageInfo] = useState({ totalItems: Route.useLoaderData().totalItems, page: Route.useLoaderData().page, totalPageCount: Route.useLoaderData().totalPageCount })
+  const [focusedOffer, setFocusedOffer] = useState<JobPost | null>(jobOfferList ? jobOfferList[0] : null)
+  // update values on mount 
+
+  useEffect(() => {
+    if (jobOfferListQuery.data) {
+      setJobOfferList(jobOfferListQuery.data.offers)
+      setJobOfferPageInfo({ page: jobOfferListQuery.data.page, totalItems: jobOfferListQuery.data.totalItems, totalPageCount: jobOfferListQuery.data.totalPageCount })
+      if (!focusedOffer && jobOfferList && jobOfferList.length > 0) {
+        setFocusedOffer(jobOfferList[0])
+      }
+    }
+  }, [jobOfferListQuery.data])
+
+  const handleRefetch = function (page: number) {
+    if (page < 0) {
+      setQueryPageNumber(0)
+    } else {
+      setQueryPageNumber(page)
+    }
+    setTimeout(() => {
+      //  we add a little delay for react to have time to change the value of the queryPageNumber
+      jobOfferListQuery.refetch()
+    }, 500)
+  }
+
+
+  // other components
   const Navbar = function () {
     return (
       <nav className='flex gap-2 justify-end text-xs'>
@@ -62,9 +108,9 @@ function RouteComponent() {
     }
   }
   const JobCard = function ({ jobData }: { jobData: JobPost }) {
-    const { title, experience_required, company, id } = jobData
+    const { title, experience_required, company } = jobData
     return (
-      <div key={id} onClick={() => setFocusedOffer(jobData)} className='flex flex-col hover:cursor-pointer gap-1 shrink rounded-lg md:p-4 p-2 border '>
+      <div onClick={() => setFocusedOffer(jobData)} className='flex flex-col hover:cursor-pointer gap-1 shrink rounded-lg md:p-4 p-2 border '>
         <p className='text-[1.2rem] font-medium'>{title != "" ? title : "Unavailable"}</p>
         <p className='text-sm'>{company?.name ? company.name : "Unavailable"}</p>
         <p className='text-xs font-light'>Experience: {Number(experience_required) > 0 ? `${String(experience_required)} ${evalYears(Number(experience_required))} minimum` : "Not required"}</p>
@@ -72,17 +118,34 @@ function RouteComponent() {
     )
 
   }
-  const JobList = function ({ jobOffers, page, totalPageCount }: { jobOffers: JobPost[], page: number, totalPageCount: number }) {
-    let formattedPageNumber = ++page; // this is to normalize the display of the page number. (page 0 is page 1)
+  const JobList = function ({ jobOffers, page, totalPageCount, totalItems }: { jobOffers: JobPost[], page: number, totalPageCount: number, totalItems: number }) {
+    const [currentPage, setCurrentPage] = useState(page)
+    const changePage = function (mode: "Increment" | "Decrement") {
+      let newPage = currentPage ?? 0
+      if (mode == "Increment") {
+        // console.log(`Incrementing value in 1: ${++newPage}`)
+        return newPage == 0 ? 1 : ++newPage
+      } else {
+        // console.log(`Decrement value in 1 ${--newPage}`)
+        return newPage == 0 ? 0 : --newPage
+      }
+    }
+    let itemNumberFirst = currentPage == 0 ? (currentPage + 1) : ((currentPage) * 4) + 1
+    let totalItemsInPage = itemNumberFirst + jobOffers.length - 1
     return (
       <div className='bg-white md:p-6 p-2 overflow-hidden grow-4 flex flex-col   gap-2 rounded-lg border-b-3 border-b-(--main-accent)'>
-        <p>Showing items {1 * formattedPageNumber} - {jobOffers.length * formattedPageNumber} of {jobOffers.length * totalPageCount} {jobOffers.length * totalPageCount > 1 ? "results" : "result"}</p>
+        { /* <p>Showing items {((formattedPageNumber - 1) * 4) == 0 ? 1 : (formattedPageNumber - 1) * 4} - {jobOffers.length * formattedPageNumber} of {totalItems} {jobOffers.length * totalPageCount > 1 ? "results" : "result"}</p> */}
+        { /*<p>Showing items {itemNumberFirst} - {jobOffers.length * (currentPage > 0 ? currentPage : 1)}  of {totalItems}  </p>  */}
+
+        <p>Showing items {itemNumberFirst} - {totalItemsInPage}  of {totalItems}  </p>
+
+
         <div className='grid gap-2 grid-cols-1 grid-rows-4'>
-          {jobOffers.map(item => JobCard({ jobData: item }))}
+          {jobOffers.map(item => <JobCard key={item.id} jobData={item} />)}
         </div>
         <div className='flex gap-2 text-xs'>
-          <button className={--formattedPageNumber == 0 ? "text-gray-400 " : "hover:cursor-pointer"} disabled={formattedPageNumber == 0}>Previous</button>
-          <button className={formattedPageNumber < totalPageCount ? "text-gray-400" : ""} disabled={formattedPageNumber < totalPageCount}>Next</button>
+          <button onClick={() => { handleRefetch(changePage("Decrement")) }} className={currentPage == 0 ? "text-gray-400 " : "hover:cursor-pointer"} disabled={currentPage == 0}>Previous</button>
+          <button onClick={() => { handleRefetch(changePage("Increment")) }} className={(currentPage + 1) == totalPageCount ? "text-gray-400" : "hover:cursor-pointer"} disabled={(currentPage + 1) == totalPageCount}>Next</button>
         </div>
       </div>
     )
@@ -118,11 +181,18 @@ function RouteComponent() {
           </div>
           {/* Section for jobs */}
           {/* w-full flex flex-col md:flex-row gap-5 md:gap-10 justify-start md:justify-between */}
-          <div className='w-full flex flex-col  gap-5 md:gap-10 justify-start md:grid md:grid-cols-[350px_minmax(900px,1fr)]'>
-            <JobList page={jobOfferPageInfo.page} totalPageCount={jobOfferPageInfo.totalPageCount} jobOffers={jobOfferList}></JobList>
-            <JobDetails jobData={focusedOffer} />
+          {
+            jobOfferList && focusedOffer ?
+              <div className='w-full flex flex-col  gap-5 md:gap-10 justify-start md:grid md:grid-cols-[350px_minmax(900px,1fr)]'>
+                <JobList totalItems={jobOfferPageInfo.totalItems} page={jobOfferPageInfo.page} totalPageCount={jobOfferPageInfo.totalPageCount} jobOffers={jobOfferList}></JobList>
+                <JobDetails jobData={focusedOffer} />
 
-          </div>
+              </div>
+              :
+              <p>Nothing here</p>
+
+
+          }
 
         </main>
       </div>

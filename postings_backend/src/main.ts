@@ -8,6 +8,7 @@ async function bootstrap() {
 
   app.enableCors({
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE'],
+    origin: ["http://localhost:3001", "postings_frontend"]
   });
   await app.listen(process.env.PORT ?? 3000);
 }

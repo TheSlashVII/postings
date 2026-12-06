@@ -26,10 +26,27 @@ export class JobController {
 
     }
   }
-  @Post("offers")
+
+  @Post("search/offers")
   @HttpCode(200)
   // @Get("offers")
   async getJobOffers(@Headers("Authorization") token: string, @Body() pageConfig?: { pageNumber: number, pageSize: number }) {
+    try {
+      if (pageConfig) {
+        return await this.jobService.retrieveOffers(token, pageConfig.pageNumber, pageConfig.pageSize)
+      }
+      return await this.jobService.retrieveOffers(token)
+    } catch (error: any) {
+      if (error.cause == "user not found") {
+        throw new ForbiddenException("Incorrect credentials or user not found")
+      }
+      throw new InternalServerErrorException("Something went wrong", { cause: error })
+    }
+  }
+  @Post("offers")
+  @HttpCode(200)
+  // @Get("offers")
+  async getJobOffersForCompany(@Headers("Authorization") token: string, @Body() pageConfig?: { pageNumber: number, pageSize: number }) {
     try {
       if (pageConfig) {
         return await this.jobService.retrieveCompanyOffers(token, pageConfig.pageNumber, pageConfig.pageSize)

@@ -1,15 +1,18 @@
-import { Controller, Headers, Get, Post, HttpException, HttpStatus, Body, InternalServerErrorException, BadRequestException, UnprocessableEntityException, UsePipes } from '@nestjs/common';
+import { Controller, Headers, Get, Post, HttpException, HttpStatus, Body, InternalServerErrorException, BadRequestException, UnprocessableEntityException, UsePipes, Res, HttpCode } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { Public } from '@nestjs/authentication';
 import { AuthFieldsValidationPipe } from './schemas/auth.schema.js';
 import { authSchema } from './pipes/auth.pipe.js';
 import type { AuthDto } from './pipes/auth.pipe.js';
+import { HttpAdapterHost } from '@nestjs/core';
+import { type Response } from 'express';
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) { }
+  constructor(private authService: AuthService, private readonly adapterHost: HttpAdapterHost) { }
 
   @Public()
   @UsePipes(new AuthFieldsValidationPipe(authSchema)) // this is like a prevalidation before arriving to the endpoint. if the data is not formatted correctly it throws an error
+  @HttpCode(200)
   @Post("login")
   async login(@Body() authDto: AuthDto) {
     try {
@@ -45,6 +48,15 @@ export class AuthController {
         cause: error
       })
     }
+  }
+  @Public()
+  @Get("test")
+  async test(@Res({ passthrough: true }) res: Response) {
+    res.cookie("test-cookie", "Baka", {
+      httpOnly: true,
+      maxAge: 3600
+    })
+    return { message: "cookie set" }
   }
 
 }
