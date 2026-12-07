@@ -28,7 +28,7 @@ export class Company {
   user: Relation<User>
 
   @OneToMany(() => JobPost, (jobPost) => jobPost.company)
-  jobPost: Relation<JobPost>
+  jobPost: Relation<JobPost>[]
 
 
   @ManyToMany(() => Sector)

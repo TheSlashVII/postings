@@ -35,7 +35,7 @@ export class JobPost {
   company: Relation<Company>
 
   @OneToMany(() => ApplicationStatus, (applicationStatus) => applicationStatus.jobPost)
-  applicationStatus: Relation<ApplicationStatus>
+  applicationStatus: Relation<ApplicationStatus>[]
 
   @ManyToMany(() => Sector)
   @JoinTable({

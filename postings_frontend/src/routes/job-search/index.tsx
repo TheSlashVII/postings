@@ -191,7 +191,7 @@ function RouteComponent() {
         <p className='grow text-sm font-light whitespace-pre-wrap overflow-y-auto'>
           {description}
         </p>
-        <button onClick={() => applyToOffer.mutate()} className={applyToOffer.isPending || applied ? 'self-end bg-(--secondary-colour)/80 text-white/90 py-2 px-4 rounded-sm font-bold text-sm' : 'hover:bg-(--secondary-colour)/70 hover:cursor-pointer transition-colors self-end bg-(--secondary-colour) text-white py-2 px-4 rounded-sm font-bold text-sm'} disabled={applyToOffer.isPending || applied}>{applied ? "You have applied for this offer already" : "Apply to offer"} </button>
+        <button onClick={() => applyToOffer.mutate()} className={applyToOffer.isPending || applied ? 'self-end bg-(--secondary-colour)/80 text-white/90 py-2 px-4 rounded-sm font-bold text-sm' : 'hover:bg-(--secondary-colour)/70 hover:cursor-pointer transition-colors self-end bg-(--secondary-colour) text-white py-2 px-4 rounded-sm font-bold text-sm'} disabled={applyToOffer.isPending || applied}>{applied ? "You have already applied for this offer" : "Apply to offer"} </button>
       </div>
     )
   }

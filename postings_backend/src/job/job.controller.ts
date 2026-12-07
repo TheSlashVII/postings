@@ -122,11 +122,30 @@ export class JobController {
   }
 
   @Post("offer/status")
+  @HttpCode(200)
   async checkOfferStatus(@Headers("Authorization") token: string, @Body("id_post") jobId: string) {
     try {
       return await this.jobService.offerStatus(token, jobId)
     } catch (error: any) {
       throw new InternalServerErrorException("Something went wrong")
+
+    }
+
+  }
+
+  @Post("offer/applicants")
+  @HttpCode(200)
+  async retrieveApplicantsForOffer(@Headers("Authorization") token: string, @Body("id_post") jobId: string) {
+    try {
+      return await this.jobService.getApplicantsForOffer(token, jobId)
+    } catch (error: any) {
+      if (error.cause == "user not found") {
+        throw new ForbiddenException("Invalid credentials or user not found")
+      } else if (error.cause == "unauthorized operation") {
+        throw new UnauthorizedException("You are not authorized to perform this operation")
+      }
+
+      throw new InternalServerErrorException("Something went wrong", error.message)
 
     }
 

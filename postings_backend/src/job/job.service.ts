@@ -90,7 +90,7 @@ export class JobService {
       let d = await this.datasource.manager.transaction(async transactionManager => {
         let totalItems = await transactionManager.createQueryBuilder(JobPost, "jobPost").leftJoinAndSelect("jobPost.company", "company").where("jobPost.post_status = :status", { status: "Open" }).getCount()
         // retrieval query
-        let offers = await transactionManager.createQueryBuilder(JobPost, "jobPost").leftJoinAndSelect("jobPost.company", "company").where("jobPost.post_status = :status", { status: "Open" }).orderBy("jobPost.created_date", "ASC").skip(pageNumber * pageSize).take(pageSize).getMany()
+        let offers = await transactionManager.createQueryBuilder(JobPost, "jobPost").leftJoinAndSelect("jobPost.company", "company").where("jobPost.post_status = :status", { status: "Open" }).orderBy("jobPost.created_date", "DESC").skip(pageNumber * pageSize).take(pageSize).getMany()
         return { offers: offers, totalPageCount: Math.round(totalItems / pageSize), totalItems: totalItems }
       })
       // console.log(d)
@@ -116,7 +116,7 @@ export class JobService {
     try {
       let d = await this.datasource.manager.transaction(async transactionManager => {
         // count query | I know I can just count the list provided by the database with javascript  
-        let totalItems = await transactionManager.createQueryBuilder(JobPost, "jobPost").leftJoinAndSelect("jobPost.company", "company").where("jobPost.id_company = :id_company", { id_company: requestedUser.id_company }).orderBy("jobPost.created_date", "DESC").skip(pageNumber * pageSize).take(pageSize).getCount()
+        let totalItems = await transactionManager.createQueryBuilder(JobPost, "jobPost").leftJoinAndSelect("jobPost.company", "company").where("jobPost.id_company = :id_company", { id_company: requestedUser.id_company }).skip(pageNumber * pageSize).take(pageSize).getCount()
         // retrieval query
         let offers = await transactionManager.createQueryBuilder(JobPost, "jobPost").leftJoinAndSelect("jobPost.company", "company").where("jobPost.id_company = :id_company", { id_company: requestedUser.id_company }).orderBy("jobPost.created_date", "DESC").skip(pageNumber * pageSize).take(pageSize).getMany()
         return { offers: offers, totalPageCount: Math.floor(totalItems / pageSize) }
@@ -131,6 +131,31 @@ export class JobService {
     // return companyOffers
 
   }
+  async getApplicantsForOffer(token: string, jobId: string, pageNumber = 0, pageSize = 12) {
+    let userInfo = this.tokenHelper(token) // translate the token to make it readable
+    let requestedUser = await this.userRepository.findOneBy({ id: userInfo.sub })
+    if (!requestedUser) {
+      throw new Error("User not found", { cause: "user not found" })
+    }
+    if (!requestedUser.id_company) {
+      throw new Error("You are not authorized to perform this operation", { cause: "unauthorized operation" })
+    }
+
+    const requestedOffer = await this.jobRepository.findOneBy({ id: jobId, id_company: requestedUser.id_company })
+    if (!requestedOffer) {
+      console.error("Unauthorized operation")
+      throw new Error("You are not authorized to perform this operation", { cause: "unauthorized operation" })
+    }
+    try {
+      const results = this.datasource.getRepository(ApplicationStatus).find({ where: { id_post: requestedOffer.id }, skip: pageNumber * pageSize, take: pageSize })
+      return results;
+    } catch (error: any) {
+      console.log(error)
+      throw new Error("Error in selecting")
+
+    }
+  }
+
   async deleteOffer(token: string, jobId: string) {
     const userInfo = this.tokenHelper(token)
     let requestedUser = await this.userRepository.findOneBy({ id: userInfo.sub })
@@ -192,11 +217,6 @@ export class JobService {
       throw new Error("Transaction error", { cause: "transaction error" })
 
     }
-
-
-    // Check if the offer exists
-    // check if the offer is still open
-
   }
 
   async offerStatus(token: string, jobId: string) {
@@ -223,6 +243,7 @@ export class JobService {
       console.error(error)
       throw new Error("Internal server error")
     }
-
   }
+
+
 }
