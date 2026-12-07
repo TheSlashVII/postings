@@ -29,9 +29,6 @@ export class ApplicationStatus {
   })
   jobPost: Relation<JobPost>
 
-  @Column()
-  applied: boolean
-
   @Column({
     type: "enum",
     default: JobStatus.APPLIED,

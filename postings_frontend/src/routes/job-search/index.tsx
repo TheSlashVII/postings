@@ -4,8 +4,7 @@ import { TitleSection } from '../home/listings'
 import type { JobPost, Company } from '#/lib/types'
 import { verifySession } from '#/lib/sharedFunctions'
 import { api } from '#/lib/axios'
-import { useQuery } from '@tanstack/react-query'
-import { ne } from 'zod/locales'
+import { useMutation, useQuery } from '@tanstack/react-query'
 
 export const Route = createFileRoute('/job-search/')({
   component: RouteComponent,
@@ -81,7 +80,7 @@ function RouteComponent() {
   }
   const SearchBar = function () {
     return (
-      <form className='flex justify-between items-center py-5 px-10 w-full bg-white rounded border-b-3 border-b-(--secondary-accent)'>
+      <form className='flex justify-between items-center py-5 px-10 w-full bg-white rounded-lg border-b-3 border-b-(--secondary-accent)'>
         <div className='flex gap-5 shrink'>
           <label className='font-medium' htmlFor='searchbar'>Search <input className='bg-(--input-accent) border rounded outline-0 ml-3 text-sm py-0.5 px-2' placeholder='Web development' id='searchbar' />  </label>
           <button type='submit' className='hover:bg-(--secondary-colour)/70 hover:cursor-pointer transition-colors text-[0.6rem] bg-(--secondary-colour) rounded font-medium text-white px-3 py-1'>Submit</button>
@@ -151,18 +150,48 @@ function RouteComponent() {
     )
   }
   const JobDetails = function ({ jobData }: { jobData: JobPost }) {
-    const { title, experience_required, company, description } = jobData
+    const { title, experience_required, company, description, id } = jobData
+    // add a use query to check the status of the offer
+    const offerStatus = useQuery({
+      queryKey: ["offer_status"],
+      queryFn: async function () {
+        const { data } = await api.post<{ applied: boolean }>("/job/offer/status", { id_post: id })
+        return data
+      },
+      refetchOnMount: true,
+      gcTime: 0
+    })
+    const applyToOffer = useMutation({
+      mutationKey: ["offer_apply"],
+      mutationFn: async function () {
+        const { data } = await api.post<{ message: string, applied: boolean }>("/job/offer/signup", { id_post: id })
+        return data
+      },
+      gcTime: 0
+    })
+    const [applied, setAppliedState] = useState(false)
+
+    useEffect(() => {
+      if (applyToOffer.data) {
+        setAppliedState(applyToOffer.data.applied)
+      } else if (offerStatus.data) {
+        setAppliedState(offerStatus.data.applied)
+      }
+
+    }, [applyToOffer.data, offerStatus.data])
+
     return (
-      <div className='flex flex-col gap-5 shrink max-h-135 md:p-6 p-2 bg-white rounded-lg border-b-3 border-b-(--main-accent)'>
+      <div className='flex flex-col gap-5 shrink max-h-139 md:p-6 p-2 bg-white rounded-lg border-b-3 border-b-(--main-accent)'>
         <div>
           <p className='font-bold text-xl md:text-2xl '>{title ?? "Unknown title"}</p>
           <p className='font-medium'>{company ? company.name : "Unavailable"}</p>
           <p className='text-sm'>Minimum Experience: {Number(experience_required) > 0 ? `${experience_required} ${evalYears(Number(experience_required))} minimum` : "Not required"} </p>
         </div>
         <hr className='bg-gray-300 border-0 h-0.5 rounded my-2' />
-        <p className='text-sm font-light whitespace-pre-wrap overflow-y-auto'>
+        <p className='grow text-sm font-light whitespace-pre-wrap overflow-y-auto'>
           {description}
         </p>
+        <button onClick={() => applyToOffer.mutate()} className={applyToOffer.isPending || applied ? 'self-end bg-(--secondary-colour)/80 text-white/90 py-2 px-4 rounded-sm font-bold text-sm' : 'hover:bg-(--secondary-colour)/70 hover:cursor-pointer transition-colors self-end bg-(--secondary-colour) text-white py-2 px-4 rounded-sm font-bold text-sm'} disabled={applyToOffer.isPending || applied}>{applied ? "You have applied for this offer already" : "Apply to offer"} </button>
       </div>
     )
   }

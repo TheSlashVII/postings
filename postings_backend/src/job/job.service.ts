@@ -6,6 +6,7 @@ import { User } from '../db/entities/user/user.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JobPost } from '../db/entities/job_post/job_post.js';
 import { Company } from '../db/entities/company/company.js';
+import { ApplicationStatus } from '../db/entities/application-status/application-status.js';
 
 @Injectable()
 export class JobService {
@@ -151,6 +152,77 @@ export class JobService {
         throw new Error("Something went wrong while deleting the entry", { cause: "Deleting issue" })
       }
     })
+
+  }
+
+  async signUpForJobOffer(token: string, jobId: string) {
+    const userInfo = this.tokenHelper(token)
+    const requestedUser = await this.userRepository.findOneBy({ id: userInfo.sub })
+    if (!requestedUser) {
+      throw new Error("User not found", { cause: "user not found" })
+    }
+    try {
+      await this.datasource.manager.transaction(async transactionManager => {
+        const jobRepository = transactionManager.getRepository(JobPost)
+        const applicationStatusRepository = transactionManager.getRepository(ApplicationStatus)
+        // checks if the job exists
+        if (!await jobRepository.existsBy({ id: jobId })) {
+          console.error(`The job entry with id "${jobId}" does not exist`)
+          throw new Error("Invalid job id", { cause: "invalid job id" })
+        }
+        const requestedOffer = await jobRepository.findOneBy({ id: jobId, post_status: "Open" })
+        // check if the offer is open 
+        if (!requestedOffer) {
+          console.error(`The job entry with id "${jobId}" does not accept new applicants`)
+          throw new Error("attempt to sign up to a closed offer", { cause: "attempt to sign up to a closed offer" })
+        }
+        if (await applicationStatusRepository.existsBy({ id_post: jobId, id_user: requestedUser.id })) {
+          console.error("Error: attempt to sing up to an offer that has already been signed up for")
+          throw new Error("attempt to sing up to an offer that has already been signed up for", { cause: "re-attempting to sing up to an offer" })
+        }
+        const newApplication = applicationStatusRepository.create({
+          id_post: requestedOffer.id,
+          id_user: requestedUser.id
+        })
+        await applicationStatusRepository.save(newApplication)
+      })
+      return { message: "Created application successfully", applied: true }
+
+    } catch (error) {
+      throw new Error("Transaction error", { cause: "transaction error" })
+
+    }
+
+
+    // Check if the offer exists
+    // check if the offer is still open
+
+  }
+
+  async offerStatus(token: string, jobId: string) {
+    // auth validation
+    const userInfo = this.tokenHelper(token)
+    const requestedUser = await this.userRepository.findOneBy({ id: userInfo.sub })
+    if (!requestedUser) {
+      throw new Error("User not found", { cause: "user not found" })
+    }
+    // check if the offer exist
+    const requestedOffer = await this.jobRepository.findOneBy({ id: jobId })
+    if (!requestedOffer) {
+      throw new Error("Invalid job id", { cause: "invalid job id" })
+    }
+    try {
+      // find if the user has applied to the offer
+      const results = await this.datasource.getRepository(ApplicationStatus).findOneBy({ id_post: requestedOffer.id, id_user: requestedUser.id })
+      if (results) {
+        return { applied: true }
+      } else {
+        return { applied: false }
+      }
+    } catch (error: any) {
+      console.error(error)
+      throw new Error("Internal server error")
+    }
 
   }
 }

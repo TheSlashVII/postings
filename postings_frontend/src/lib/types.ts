@@ -43,6 +43,19 @@ export type ApplicantProfile = {
   experience: JobExperience[] | null
 }
 
+
+export enum JobStatus {
+  APPLIED = "applied",
+  REJECTED = "rejected",
+  IN_PROCESS = "in_process"
+}
+export type ApplicationStatus = {
+  id_user: string,
+  id_post: string,
+  status: JobStatus,
+  applied_date: Date | string
+}
+
 export type Company = {
   id?: string,
   url_formatted_name: string,

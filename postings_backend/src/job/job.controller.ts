@@ -77,7 +77,11 @@ export class JobController {
     try {
       return await this.jobService.updateOffer(token, id, jobPost)
     } catch (error: any) {
-
+      if (error.cause == "user not found") {
+        throw new ForbiddenException("Invalid credentials or user not found")
+      } else if (error.cause == "offer not found") {
+        throw new BadRequestException("Invalid job identification")
+      }
       throw new InternalServerErrorException("Something went wrong")
     }
 
@@ -97,6 +101,35 @@ export class JobController {
       }
       throw new InternalServerErrorException(error.message ?? "Something went wrong")
     }
+  }
+
+  @Post("offer/signup")
+  async signUpForOffer(@Headers("Authorization") token: string, @Body("id_post") jobId: string) {
+    try {
+      return await this.jobService.signUpForJobOffer(token, jobId)
+    } catch (error: any) {
+      if (error.cause == "user not found") {
+        throw new ForbiddenException("Invalid credentials or user not found")
+      } else if (error.cause == "invalid job id") {
+        throw new BadRequestException("Invalid job identification provided")
+      } else if (error.cause == "attempt to sign up to a closed offer") {
+        throw new BadRequestException("The offer does not accept new applicants")
+      } else if (error.cause == "re-attempting to sing up to an offer") {
+        throw new BadRequestException("You are already signed up for this offer")
+      }
+      throw new InternalServerErrorException("Something went wrong")
+    }
+  }
+
+  @Post("offer/status")
+  async checkOfferStatus(@Headers("Authorization") token: string, @Body("id_post") jobId: string) {
+    try {
+      return await this.jobService.offerStatus(token, jobId)
+    } catch (error: any) {
+      throw new InternalServerErrorException("Something went wrong")
+
+    }
+
   }
 
 }
